@@ -43,7 +43,8 @@ import Wolfgang.Core.Types
 import Wolfgang.Core.Pitch  
 import Wolfgang.Core.Duration
 import Wolfgang.Core.Music
-import Wolfgang.Theory.Scales
+import Wolfgang.Theory.Scales hiding (Major, Minor)
+import qualified Wolfgang.Theory.Scales as Scales
 import Data.Maybe (catMaybes)
 
 -- | Chord type representation
@@ -196,12 +197,12 @@ romanNumeral scale degree = case scaleDegree scale degree of
   Just root -> Just $ ChordType root (inferQuality scale degree) RootPosition []
   Nothing -> Nothing
   where
-    inferQuality (Scale _ Major _) deg
+    inferQuality (Scale _ Scales.Major _) deg
       | deg `elem` [1, 4, 5] = MajorChord      -- I, IV, V are major
       | deg `elem` [2, 3, 6] = MinorChord      -- ii, iii, vi are minor  
       | deg == 7 = DiminishedChord             -- vii° is diminished
       | otherwise = MajorChord
-    inferQuality (Scale _ Minor _) deg
+    inferQuality (Scale _ Scales.Minor _) deg
       | deg `elem` [3, 6, 7] = MajorChord      -- III, VI, VII are major
       | deg `elem` [1, 4, 5] = MinorChord      -- i, iv, v are minor
       | deg == 2 = DiminishedChord             -- ii° is diminished

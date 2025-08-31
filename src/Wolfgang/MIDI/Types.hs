@@ -37,7 +37,8 @@ module Wolfgang.MIDI.Types
   , standardTempo
   ) where
 
-import Wolfgang.Core.Types (Channel(..), Velocity(..), Tempo(..))
+import Wolfgang.Core.Types (Channel(..), Velocity(..), Tempo(..), Dynamic(..), TimeSignature(..), KeySignature(..))
+import qualified Wolfgang.Core.Types as Core
 import Data.Word (Word8, Word16, Word32)
 
 -- | MIDI file structure
@@ -126,6 +127,9 @@ data CompileOptions = CompileOptions
   , optDefaultChannel  :: Channel  
   , optDefaultTempo    :: Tempo
   , optDefaultVelocity :: Velocity
+  , optTimeSignature   :: Maybe Core.TimeSignature  -- Optional time signature
+  , optKeySignature    :: Maybe Core.KeySignature   -- Optional key signature
+  , optTrackName       :: String               -- Configurable track name
   } deriving (Eq, Show)
 
 -- | Default compilation options
@@ -135,6 +139,9 @@ defaultCompileOptions = CompileOptions
   , optDefaultChannel  = Channel 0
   , optDefaultTempo    = Tempo 120  -- 120 BPM
   , optDefaultVelocity = Velocity 80
+  , optTimeSignature   = Nothing    -- Defaults to 4/4
+  , optKeySignature    = Nothing    -- Defaults to C major
+  , optTrackName       = "Wolfgang Music"
   }
 
 -- | Standard ticks per quarter note

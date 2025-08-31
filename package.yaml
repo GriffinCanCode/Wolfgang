@@ -55,6 +55,7 @@ library:
   - Wolfgang.MIDI.Types
   - Wolfgang.MIDI.Compile
   - Wolfgang.MIDI.Output
+  - Wolfgang.MIDI.Reader
   - Wolfgang.Theory.Scales
   - Wolfgang.Theory.Chords
   - Wolfgang.Parser.Amadeus
@@ -62,7 +63,7 @@ library:
   - Wolfgang.Examples.Classical
 
 executables:
-  wolfgang-exe:
+  wolfgang:
     main:                Main.hs
     source-dirs:         app
     ghc-options:
@@ -73,16 +74,17 @@ executables:
     - Wolfgang
 
 
-wolfgang-repl:
-    main:                REPL.hs
-    source-dirs:         app
-    ghc-options:
-    - -threaded
-    - -rtsopts
-    - -with-rtsopts=-N
-    dependencies:
-    - Wolfgang
-    - haskeline >= 0.8 && < 0.9
+# wolfgang-repl temporarily disabled due to Main module issue
+#  wolfgang-repl:
+#    main:                REPL.hs
+#    source-dirs:         app
+#    ghc-options:
+#    - -threaded
+#    - -rtsopts
+#    - -with-rtsopts=-N
+#    dependencies:
+#    - Wolfgang
+#    - haskeline >= 0.8 && < 0.9
 
 tests:
   wolfgang-test:
@@ -96,6 +98,11 @@ tests:
     - Wolfgang
     - hspec >= 2.7 && < 3.0
     - hspec-discover >= 2.7 && < 3.0
+    - QuickCheck >= 2.14 && < 3.0
+    - HUnit >= 1.6 && < 2.0
+    - directory >= 1.3 && < 1.4
+    - filepath >= 1.4 && < 1.6
+    - temporary >= 1.3 && < 1.4
 
 benchmarks:
   wolfgang-bench:

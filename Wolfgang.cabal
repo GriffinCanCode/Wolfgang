@@ -37,6 +37,7 @@ library
       Wolfgang.MIDI.Types
       Wolfgang.MIDI.Compile
       Wolfgang.MIDI.Output
+      Wolfgang.MIDI.Reader
       Wolfgang.Theory.Scales
       Wolfgang.Theory.Chords
       Wolfgang.Parser.Amadeus
@@ -59,7 +60,7 @@ library
     , mtl >=2.2 && <3.0
   default-language: Haskell2010
 
-executable wolfgang-exe
+executable wolfgang
   main-is: Main.hs
   other-modules:
       REPL
@@ -84,23 +85,31 @@ test-suite wolfgang-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
+      Wolfgang.BasicTests
+      Wolfgang.MIDI.ReaderSpec
+      Wolfgang.MidiTestSuite
+      Wolfgang.PropertyTests
+      Wolfgang.TestHelpers
       Paths_Wolfgang
   hs-source-dirs:
       test
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
-      QuickCheck >=2.14 && <3.0
+      HUnit >=1.6 && <2.0
+    , QuickCheck >=2.14 && <3.0
     , Wolfgang
     , array ==0.5.*
     , base >=4.7 && <5
     , bytestring >=0.10 && <0.13
     , containers >=0.6 && <0.8
+    , directory ==1.3.*
     , filepath >=1.4 && <1.6
     , haskeline ==0.8.*
     , hspec >=2.7 && <3.0
     , hspec-discover >=2.7 && <3.0
     , midi >=0.2.2 && <0.3
     , mtl >=2.2 && <3.0
+    , temporary ==1.3.*
   default-language: Haskell2010
 
 benchmark wolfgang-bench

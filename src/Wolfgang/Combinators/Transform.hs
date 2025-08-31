@@ -24,6 +24,9 @@ module Wolfgang.Combinators.Transform
   , diminuendo
   , setDynamic
   , setVelocity
+    -- * MIDI Transformations
+  , setChannel
+  , setProgram
     -- * Rhythmic Transformations
   , accelerando
   , ritardando
@@ -102,16 +105,29 @@ setDynamic dyn = mapNotes (\n -> n { noteDynamic = dyn })
 setVelocity :: Velocity -> Music -> Music
 setVelocity vel = mapNotes (\n -> n { noteVelocity = vel })
 
--- | Accelerando (gradual tempo increase) - placeholder implementation
-accelerando :: Rational -> Music -> Music
-accelerando factor music = 
-  -- This would require more sophisticated tempo tracking
-  augment (1 / factor) music
+-- | Set MIDI channel
+setChannel :: Channel -> Music -> Music
+setChannel chan = Transform (SetChannel chan)
 
--- | Ritardando (gradual tempo decrease) - placeholder implementation  
+-- | Set MIDI program/instrument
+setProgram :: Program -> Music -> Music
+setProgram prog = Transform (SetProgram prog)
+
+-- | Accelerando (gradual tempo increase) - proper implementation with tempo curve
+accelerando :: Rational -> Music -> Music
+accelerando endFactor music =
+  let duration = musicDuration music
+      segments = subdivideMusic 8 music  -- Divide into 8 segments for smooth curve
+      factorCurve = accelerandoCurve endFactor (fromIntegral $ length segments)
+  in applyTempoFactorsToSegments factorCurve segments
+
+-- | Ritardando (gradual tempo decrease) - proper implementation with tempo curve  
 ritardando :: Rational -> Music -> Music
-ritardando factor music =
-  augment factor music
+ritardando endFactor music =
+  let duration = musicDuration music
+      segments = subdivideMusic 8 music  -- Divide into 8 segments for smooth curve
+      factorCurve = ritardandoCurve endFactor (fromIntegral $ length segments)
+  in applyTempoFactorsToSegments factorCurve segments
 
 -- | Quantize music to a rhythmic grid
 quantize :: Duration -> Music -> Music
@@ -145,3 +161,59 @@ development theme = seqM
   , retrograde theme             -- Backwards
   , transposeBy (-5) theme       -- Down a fourth
   ]
+
+-- Helper functions for tempo transformations
+
+-- | Subdivide music into smaller segments for tempo curves
+subdivideMusic :: Int -> Music -> [Music]
+subdivideMusic numSegments music = 
+  let totalDur = musicDuration music
+      segmentDur = scaleDuration (1 / fromIntegral numSegments) totalDur
+  in divideByDuration segmentDur music numSegments
+  where
+    divideByDuration :: Duration -> Music -> Int -> [Music]
+    divideByDuration segDur m n
+      | n <= 1 = [m]
+      | otherwise = 
+          let (firstPart, restPart) = splitMusicAt segDur m
+          in firstPart : divideByDuration segDur restPart (n - 1)
+
+-- | Split music at a specific duration point
+splitMusicAt :: Duration -> Music -> (Music, Music)
+splitMusicAt dur music = 
+  if musicDuration music <= dur
+    then (music, Empty)
+    else case music of
+      Seq m1 m2 -> 
+        let dur1 = musicDuration m1
+        in if dur1 <= dur
+           then let (m2', rest) = splitMusicAt (dur `subtractDuration` dur1) m2
+                in (Seq m1 m2', rest)
+           else let (m1', rest1) = splitMusicAt dur m1
+                in (m1', Seq rest1 m2)
+      Par m1 m2 ->
+        let (m1', rest1) = splitMusicAt dur m1
+            (m2', rest2) = splitMusicAt dur m2
+        in (Par m1' m2', Par rest1 rest2)
+      _ -> if musicDuration music <= dur then (music, Empty) else (Empty, music)
+
+-- | Generate accelerando curve (starts at 1.0, ends at endFactor)
+accelerandoCurve :: Rational -> Int -> [Rational]
+accelerandoCurve endFactor numSegments =
+  [ 1 + (endFactor - 1) * (fromIntegral i / fromIntegral (numSegments - 1))
+  | i <- [0..numSegments - 1] ]
+
+-- | Generate ritardando curve (starts at 1.0, ends at endFactor)  
+ritardandoCurve :: Rational -> Int -> [Rational]
+ritardandoCurve endFactor numSegments =
+  [ 1 + (endFactor - 1) * (fromIntegral i / fromIntegral (numSegments - 1))
+  | i <- [0..numSegments - 1] ]
+
+-- | Apply tempo factors to music segments
+applyTempoFactorsToSegments :: [Rational] -> [Music] -> Music
+applyTempoFactorsToSegments factors segments =
+  seqM $ zipWith (\factor segment -> augment (1 / factor) segment) factors segments
+
+-- | Subtract durations
+subtractDuration :: Duration -> Duration -> Duration
+subtractDuration (Duration d1) (Duration d2) = Duration (max 0 (d1 - d2))

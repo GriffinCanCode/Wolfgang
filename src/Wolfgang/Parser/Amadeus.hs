@@ -36,7 +36,8 @@ import Wolfgang.Core.Pitch
 import Wolfgang.Core.Duration
 import Wolfgang.Combinators.Sequential
 import Wolfgang.Combinators.Parallel
-import Wolfgang.Theory.Scales
+import Wolfgang.Theory.Scales hiding (Major, Minor)
+import qualified Wolfgang.Theory.Scales as Scales
 import Wolfgang.Theory.Chords
 import Wolfgang.MIDI.Output
 
@@ -49,8 +50,11 @@ data AmadeusParseError
   = InvalidNote String
   | InvalidDuration String  
   | InvalidChord String
+  | InvalidTransform String String  -- Transform name and error details
+  | InvalidParameter String String String  -- Parameter name, value, and acceptable range
   | SyntaxError String Int  -- Error message and line number
   | UnknownConstruct String
+  | ParseContextError String String Int  -- Context, error message, and line number
   deriving (Eq, Show)
 
 -- | Parse a .amadeus file from disk
@@ -146,6 +150,27 @@ parseTokens tokens = case tokens of
   -- Scale: scale C major
   ["scale", rootStr, modeStr] -> parseScale rootStr modeStr
   
+  -- Accelerando: accelerando 2 music
+  ["accelerando", factorStr, musicStr] -> parseAccelerando factorStr musicStr
+  
+  -- Ritardando: ritardando 2 music
+  ["ritardando", factorStr, musicStr] -> parseRitardando factorStr musicStr
+  
+  -- Set channel: channel 1 music
+  ["channel", chanStr, musicStr] -> parseSetChannel chanStr musicStr
+  
+  -- Set program: program 42 music  
+  ["program", progStr, musicStr] -> parseSetProgram progStr musicStr
+  
+  -- Retrograde: retrograde music
+  ["retrograde", musicStr] -> parseRetrograde musicStr
+  
+  -- Augment: augment 2 music
+  ["augment", factorStr, musicStr] -> parseAugment factorStr musicStr
+  
+  -- Diminish: diminish 0.5 music
+  ["diminish", factorStr, musicStr] -> parseDiminish factorStr musicStr
+  
   -- Try chord by name first: Cmaj quarter, Dmin half
   [chordStr, durStr] -> parseChordByName chordStr durStr
   
@@ -234,13 +259,73 @@ parseScale rootStr modeStr = do
     Just pc -> Right pc
     Nothing -> Left $ SyntaxError ("Invalid root: " ++ rootStr) 0
   mode <- case modeStr of
-    "major" -> Right Major
-    "minor" -> Right Minor
-    _ -> Right Major  -- Default to major
+    "major" -> Right Scales.Major
+    "minor" -> Right Scales.Minor
+    _ -> Right Scales.Major  -- Default to major
   let scale = scaleFromRoot root mode
       pitches = map (\pc -> Pitch pc (Octave 4)) (scaleNotes scale)
       notes = map (\p -> Note p quarter (Velocity 80) MF) pitches
   Right $ seqM $ map Tone notes
+
+-- | Parse accelerando
+parseAccelerando :: String -> String -> Either AmadeusParseError Music
+parseAccelerando factorStr musicStr = do
+  factor <- case reads factorStr of
+    [(f, "")] -> Right f
+    _ -> Left $ SyntaxError ("Invalid accelerando factor: " ++ factorStr) 0
+  music <- parseSimpleMusic musicStr
+  Right $ Transform (Augment (1 / factor)) music  -- Accelerando implemented as inverse augmentation
+
+-- | Parse ritardando
+parseRitardando :: String -> String -> Either AmadeusParseError Music
+parseRitardando factorStr musicStr = do
+  factor <- case reads factorStr of
+    [(f, "")] -> Right f
+    _ -> Left $ SyntaxError ("Invalid ritardando factor: " ++ factorStr) 0
+  music <- parseSimpleMusic musicStr
+  Right $ Transform (Augment factor) music
+
+-- | Parse set channel
+parseSetChannel :: String -> String -> Either AmadeusParseError Music
+parseSetChannel chanStr musicStr = do
+  channel <- case reads chanStr of
+    [(c, "")] | c >= 0 && c <= 15 -> Right (Channel c)
+    _ -> Left $ InvalidParameter "channel" chanStr "0-15"
+  music <- parseSimpleMusic musicStr
+  Right $ Transform (SetChannel channel) music
+
+-- | Parse set program
+parseSetProgram :: String -> String -> Either AmadeusParseError Music
+parseSetProgram progStr musicStr = do
+  program <- case reads progStr of
+    [(p, "")] | p >= 0 && p <= 127 -> Right (Program p)
+    _ -> Left $ InvalidParameter "program" progStr "0-127"
+  music <- parseSimpleMusic musicStr
+  Right $ Transform (SetProgram program) music
+
+-- | Parse retrograde
+parseRetrograde :: String -> Either AmadeusParseError Music
+parseRetrograde musicStr = do
+  music <- parseSimpleMusic musicStr
+  Right $ Transform Retrograde music
+
+-- | Parse augment
+parseAugment :: String -> String -> Either AmadeusParseError Music
+parseAugment factorStr musicStr = do
+  factor <- case reads factorStr of
+    [(f, "")] -> Right f
+    _ -> Left $ SyntaxError ("Invalid augment factor: " ++ factorStr) 0
+  music <- parseSimpleMusic musicStr
+  Right $ Transform (Augment factor) music
+
+-- | Parse diminish
+parseDiminish :: String -> String -> Either AmadeusParseError Music
+parseDiminish factorStr musicStr = do
+  factor <- case reads factorStr of
+    [(f, "")] -> Right f
+    _ -> Left $ SyntaxError ("Invalid diminish factor: " ++ factorStr) 0
+  music <- parseSimpleMusic musicStr
+  Right $ Transform (Diminish factor) music
 
 -- Helper functions
 

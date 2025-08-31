@@ -5,7 +5,7 @@ Wolfgang is a pragmatic, composable music DSL implemented in Haskell. It lets yo
 This repo contains:
 - Core music types (`Pitch`, `Duration`, `Note`, `Chord`, `Music`) and operations
 - Combinator libraries for sequential, parallel, and transformational composition
-- A minimal-but-complete MIDI writer (single-track, format 0)
+- An internal MIDI writer (format 0/1 depending on channels)
 - A lightweight `.amadeus` file format and parser
 - Examples and a basic CLI/REPL for demoing the system
 
@@ -17,20 +17,20 @@ This repo contains:
 ```bash
 stack build
 ```
-- **Run examples** (executable is named `wolfgang-exe`):
+- **Run examples** (executable is named `wolfgang`):
 ```bash
 # Default example
-stack run wolfgang-exe
+stack run wolfgang
 
 # Named examples: scale | chords | canon | variations
-stack run wolfgang-exe -- --example scale
+stack run wolfgang -- --example scale
 
 # Start REPL (basic):
-stack run wolfgang-exe -- --repl
+stack run wolfgang -- --repl
 ```
 - **Compile .amadeus to MIDI**:
 ```bash
-stack run wolfgang-exe -- compose examples/twinkle_star.amadeus
+stack run wolfgang -- compose examples/twinkle_star.amadeus
 # produces examples/twinkle_star.mid
 ```
 
@@ -45,9 +45,9 @@ Usage:
   wolfgang --example NAME     -- Run named example
   wolfgang --repl             -- Start interactive REPL
   wolfgang compose FILE.amadeus -- Compile .amadeus file to MIDI
-  wolfgang FILE               -- Legacy: Compile Wolfgang file to MIDI (not implemented)
+  wolfgang FILE.amadeus       -- Compile .amadeus file to MIDI
 ```
-Note: When running via Stack, the executable is `wolfgang-exe`, so use `stack run wolfgang-exe -- ...`.
+Note: When running via Stack, the executable is `wolfgang`, so use `stack run wolfgang -- ...`.
 
 
 ### The Music model (Core)
@@ -105,33 +105,45 @@ Modules: `Wolfgang.MIDI.Types`, `Wolfgang.MIDI.Compile`, `Wolfgang.MIDI.Output`,
   - `compileToMidiFile :: CompileOptions -> Music -> MidiFile`
   - Handles `Tone`, `Harmony`, `Seq`, `Par`, `Repeat`, and `Transform` at compile-time.
   - Transform handling is direct where possible (e.g., `Transpose`, `Invert`, `Augment`/`Diminish`). `Retrograde` reverses event order with a simple timing adjustment.
-  - Single-track output; events are sorted by time. Default options: 480 TPQ, channel 0, 120 BPM, velocity 80.
-  - Meta events emitted at t=0: tempo (from `Tempo`), fixed 4/4 time-signature, fixed C-major key signature, and a track name.
+  - Multi-track output when parts are assigned different `Channel`s (via `SetChannel`); otherwise format 0 single-track. Events are time-sorted. Defaults: 480 TPQ, channel 0, 120 BPM, velocity 80.
+  - Meta events at t=0: tempo (from options), time signature and key signature (optional in `CompileOptions`; default 4/4 and C major), and a track name.
 
 - **Encoding** (`MIDI.Output`):
-  - Writes standard MIDI (format 0) using a minimal internal encoder.
-  - Encodes Note On/Off and a subset of meta events (tempo, track name, end-of-track). Others are currently no-ops.
+  - Internal byte-level encoder that writes standard MIDI (format 0/1).
+  - Encodes Note On/Off, Program Change, common meta events, and supports additional message types. The compiler currently emits Note On/Off, Program Change (when `SetProgram` is used), and meta setup events.
 
 - **Reading/Analysis** (`MIDI.Reader`):
-  - Best-effort MIDI parser for testing/inspection; extracts events, tempo, track names, and reconstructs note durations from On/Off pairs.
+  - Best-effort MIDI parser for testing/inspection; parses header/track chunks, Note On/Off, tempo and track-name meta events, and reconstructs note durations from On/Off pairs.
 
 
 ### The `.amadeus` format
 Module: `Wolfgang.Parser.Amadeus`
 
-High-level, line-based syntax compiled to `Music` and then to MIDI. Supported constructs (subset):
+High-level, line-based syntax compiled to `Music` and then to MIDI. Supported constructs:
 ```text
 # Comments start with #
 
+# Basic elements
 rest quarter
 chord [C4, E4, G4] half
 seq [C4 quarter, D4 quarter, E4 quarter]
 par [melody, harmony]
+
+# Transformations
 transpose 2 melody
 repeat 4 pattern
-scale C major
+accelerando 1.5 theme
+ritardando 2.0 theme
+retrograde melody
+augment 2 pattern
+diminish 0.5 pattern
 
-# Shorthand chord names fall back to notes if unknown:
+# MIDI control
+channel 1 piano_part
+program 42 string_section
+
+# Scales and chords
+scale C major
 Cmaj quarter
 Dmin half
 ```
@@ -139,6 +151,11 @@ Dmin half
 APIs:
 - `parseAmadeusFile :: FilePath -> IO (Either AmadeusParseError Music)`
 - `compileAmadeusFile :: FilePath -> FilePath -> IO (Either AmadeusParseError ())`
+
+Notes:
+- Parser is line-based and pragmatic; it covers the constructs above. Grouping/precedence is limited and nested structures are simple.
+- `invert` is available in the Haskell API (`invertAround`) and compiler, but not yet parsed from `.amadeus`.
+- `accelerando`/`ritardando` are implemented by segmenting and scaling durations; there is no runtime tempo track.
 
 Examples are in `examples/` (e.g., `twinkle_star.amadeus`, `simple_scale.amadeus`). Running `compose` on these generates `.mid` counterparts.
 
@@ -177,23 +194,22 @@ Modules: `Wolfgang.Examples.Simple`, `Wolfgang.Examples.Classical`
   - MIDI generation is deterministic and DAW-friendly (format 0, sorted events, standard TPQ).
   - `.amadeus` pipeline compiles straightforward cases to MIDI.
 
-- **Limitations (current code)**:
-  - REPL is a scaffold: accepts input but doesn’t evaluate expressions into sound yet.
-  - `compileFile` (legacy non-amadeus) is stubbed out; `.amadeus` path is the supported route.
-  - Transformations like `accelerando`/`ritardando` are placeholders (implemented via coarse augmentation only).
-  - Fixed meta: always writes 4/4 time signature and C-major key signature at t=0.
-  - Single track only; no multi-track/instrument routing yet (channel defaults to 0).
-  - MIDI encoder skips many message types; only Note On/Off and select Meta events are emitted.
-  - Parser is intentionally simple; error messages include line numbers but grammar coverage is minimal.
+- **Recent Enhancements**:
+  - REPL with `.amadeus` support plus a few shortcuts; basic evaluation and save/play to MIDI.
+  - `accelerando`/`ritardando` via duration-scaling curves for smoother feel.
+  - Configurable MIDI meta events via `CompileOptions` (time signature, key signature, track name).
+  - Multi-track MIDI output when parts are assigned different channels.
+  - Encoder supports a broader set of MIDI messages; current compiler emits a conservative subset.
+  - Parser improved error messages; still intentionally limited and does not cover every transform.
 
 
-### Roadmap (short list)
-- Multi-track output and per-part channels/programs
-- Richer transform semantics (tempo curves, proper retrograde timing, quantization at structure level)
-- More complete MIDI encoding/decoding coverage
-- REPL evaluation of expressions to live playback or immediate file output
-- Expand `.amadeus` grammar (articulations, ties, tuplets, per-note dynamics)
-- Better analysis utilities (voice-leading, harmony, rhythm)
+### Roadmap (future enhancements)
+- Live playback support in REPL (audio output)
+- Advanced `.amadeus` grammar (articulations, ties, tuplets, per-note dynamics)
+- Music analysis utilities (voice-leading, harmony analysis, rhythm detection)
+- Performance optimizations for large compositions
+- Plugin/extension system for custom transformations
+- Interactive music editing interface
 
 
 ### Building and testing
@@ -208,6 +224,8 @@ stack test
 cabal build
 cabal test
 ```
+
+There is also a convenience script `run-tests.sh` that builds, runs unit/property/golden tests, and exercises example compilations. Some optional steps in that script reference provisional tooling; `stack test` is the authoritative check.
 
 
 ### License

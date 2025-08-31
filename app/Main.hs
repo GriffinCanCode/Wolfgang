@@ -17,11 +17,13 @@ import Wolfgang.Core.Duration
 import Wolfgang.Combinators.Sequential
 import Wolfgang.Combinators.Parallel
 import Wolfgang.Combinators.Transform
-import Wolfgang.Theory.Scales
+import Wolfgang.Theory.Scales hiding (Major, Minor)
+import qualified Wolfgang.Theory.Scales as Scales
 import Wolfgang.Theory.Chords
 import Wolfgang.MIDI.Compile
 import Wolfgang.MIDI.Output
 import Wolfgang.Parser.Amadeus
+import qualified REPL
 import System.Environment (getArgs)
 import System.FilePath (takeExtension, replaceExtension)
 
@@ -33,7 +35,10 @@ main = do
     ["--example", name] -> runNamedExample name
     ["--repl"] -> startRepl
     ["compose", filename] -> composeFile filename
-    [filename] -> compileFile filename
+    [filename] -> 
+      if takeExtension filename == ".amadeus"
+        then composeFile filename
+        else putStrLn "Error: Only .amadeus files are supported. Use 'compose' command."
     _ -> putStrLn usage
 
 usage :: String
@@ -42,13 +47,15 @@ usage = unlines
   , ""
   , "Usage:"
   , "  wolfgang                    -- Run default example"
-  , "  wolfgang --example NAME     -- Run named example"
+  , "  wolfgang --example NAME     -- Run named example" 
   , "  wolfgang --repl             -- Start interactive REPL"
   , "  wolfgang compose FILE.amadeus -- Compile .amadeus file to MIDI"
-  , "  wolfgang FILE               -- Legacy: Compile Wolfgang file to MIDI"
+  , "  wolfgang FILE.amadeus       -- Compile .amadeus file to MIDI"
   , ""
-  , "The 'compose' command transpiles .amadeus files into MIDI format"
+  , "The Wolfgang system compiles .amadeus files into MIDI format"
   , "compatible with Logic Pro, Ableton Live, and other DAWs."
+  , ""
+  , "Available examples: scale, chords, canon, variations"
   ]
 
 runExample :: IO ()
@@ -101,7 +108,7 @@ demonstrateScales = do
   putStrLn "Wolfgang - Scale Examples"
   putStrLn "========================"
   
-  let cMajorScale = scaleFromRoot c Major
+  let cMajorScale = scaleFromRoot c Scales.Major
   putStrLn $ "C Major scale: " ++ show (scaleNotes cMajorScale)
   
   let scaleMusic = seqM $ map (\pc -> mkNote (showPitchClass pc ++ "4") quarter) (scaleNotes cMajorScale)
@@ -139,34 +146,7 @@ demonstrateVariations = do
   putStrLn "Generated variations.mid"
 
 startRepl :: IO ()
-startRepl = do
-  putStrLn "Wolfgang Interactive REPL"
-  putStrLn "========================="
-  putStrLn "Type musical expressions and press Enter."
-  putStrLn "Type :quit to exit."
-  replLoop
-
-replLoop :: IO ()
-replLoop = do
-  putStr "wolfgang> "
-  input <- getLine
-  case input of
-    ":quit" -> putStrLn "Goodbye!"
-    ":help" -> do
-      putStrLn "Available commands:"
-      putStrLn "  :quit - Exit REPL"
-      putStrLn "  :help - Show this help"
-      putStrLn "  play EXPR - Play musical expression"
-      replLoop
-    _ -> do
-      putStrLn $ "You entered: " ++ input
-      putStrLn "Expression evaluation not yet implemented."
-      replLoop
-
-compileFile :: FilePath -> IO ()
-compileFile filename = do
-  putStrLn $ "Compiling Wolfgang file: " ++ filename
-  putStrLn "File compilation not yet implemented."
+startRepl = REPL.main
 
 -- | Compose a .amadeus file into MIDI
 composeFile :: FilePath -> IO ()

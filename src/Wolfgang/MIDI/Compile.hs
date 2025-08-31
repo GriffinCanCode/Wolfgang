@@ -20,7 +20,8 @@ module Wolfgang.MIDI.Compile
   , defaultCompileOptions
   ) where
 
-import Wolfgang.Core.Types
+import Wolfgang.Core.Types hiding (TimeSignature, KeySignature)
+import qualified Wolfgang.Core.Types as Core
 import Wolfgang.Core.Music
 import Wolfgang.Core.Pitch
 import Wolfgang.Core.Duration
@@ -33,10 +34,47 @@ import Data.Ord (comparing)
 -- | Compile Wolfgang music to a MIDI file
 compileToMidiFile :: CompileOptions -> Music -> MidiFile
 compileToMidiFile opts music =
-  let TicksPerQuarter division = optTicksPerQuarter opts
-      track = compileToTrack opts music  
-      header = MidiHeader 0 1 (optTicksPerQuarter opts)  -- Format 0, 1 track
-  in MidiFile header [track]
+  let tracks = compileToMultiTrack opts music
+      numTracks = length tracks
+      format = if numTracks == 1 then 0 else 1  -- Format 0 for single track, Format 1 for multiple
+      header = MidiHeader format (fromIntegral numTracks) (optTicksPerQuarter opts)
+  in MidiFile header tracks
+
+-- | Compile Wolfgang music to multiple MIDI tracks based on channels
+compileToMultiTrack :: CompileOptions -> Music -> [MidiTrack]
+compileToMultiTrack opts music = 
+  let channelTracks = analyzeChannels music
+      defaultChannel = optDefaultChannel opts
+  in if null channelTracks || (length channelTracks == 1 && fst (head channelTracks) == defaultChannel)
+     then [compileToTrack opts music]  -- Single track if no special channels
+     else map (compileChannelToTrack opts) channelTracks
+
+-- | Analyze music to extract separate channels
+analyzeChannels :: Music -> [(Channel, Music)]
+analyzeChannels music = 
+  let channelMap = extractChannels music
+  in if null channelMap
+     then [(Channel 0, music)]  -- Default to channel 0 if no channels specified
+     else channelMap
+
+-- | Extract channel assignments from music
+extractChannels :: Music -> [(Channel, Music)]
+extractChannels music = case music of
+  Transform (SetChannel chan) m -> [(chan, m)]
+  Par m1 m2 -> extractChannels m1 ++ extractChannels m2
+  Seq m1 m2 -> extractChannels m1 ++ extractChannels m2
+  _ -> []
+
+-- | Compile a specific channel's music to a track
+compileChannelToTrack :: CompileOptions -> (Channel, Music) -> MidiTrack
+compileChannelToTrack opts (channel, music) =
+  let optsWithChannel = opts { optDefaultChannel = channel }
+      events = compile optsWithChannel music
+      sortedEvents = sortBy (comparing midiEventTime) events
+      metaEvents = createMetaEvents optsWithChannel
+      endEvent = MidiEvent (MidiTime (getDurationTicks optsWithChannel music)) (MetaEvent EndOfTrack)
+      allEvents = metaEvents ++ sortedEvents ++ [endEvent]
+  in MidiTrack allEvents
 
 -- | Compile Wolfgang music to a MIDI track
 compileToTrack :: CompileOptions -> Music -> MidiTrack
@@ -135,6 +173,19 @@ applyTransform opts startTime transform music = case transform of
     let transformed = scaleMusicDurations factor music
     in compileMusic opts startTime transformed
     
+  SetChannel chan ->
+    -- Change channel for subsequent events
+    let optsWithChannel = opts { optDefaultChannel = chan }
+    in compileMusic optsWithChannel startTime music
+    
+  SetProgram (Program prog) ->
+    -- Add program change event and continue with compilation
+    let Channel chan = optDefaultChannel opts
+        midiChan = MidiChannel chan
+        programEvent = MidiEvent startTime (ProgramChange midiChan (MidiProgram (fromIntegral prog)))
+        musicEvents = compileMusic opts startTime music
+    in programEvent : musicEvents
+    
   -- Other transformations
   _ -> compileMusic opts startTime music
 
@@ -171,10 +222,65 @@ createMetaEvents opts =
   let Tempo bpm = optDefaultTempo opts
       microsecsPerQuarter = round (60000000.0 / realToFrac bpm)
       tempoEvent = MidiEvent (MidiTime 0) (MetaEvent (MIDI.SetTempo microsecsPerQuarter))
-      -- Standard 4/4 time signature
-      timeSigEvent = MidiEvent (MidiTime 0) (MetaEvent (MIDI.TimeSignature 4 2 24 8))  -- 4/4, 24 clocks per click, 8 32nd notes per quarter
-      -- C major key signature (no sharps/flats)
-      keySigEvent = MidiEvent (MidiTime 0) (MetaEvent (MIDI.KeySignature 0 0))  -- 0 sharps/flats, major scale
-      -- Track name
-      trackNameEvent = MidiEvent (MidiTime 0) (MetaEvent (MIDI.TrackName "Wolfgang Music"))
+      
+      -- Configurable time signature (defaults to 4/4)
+      timeSigEvent = case optTimeSignature opts of
+        Just (Core.TimeSignature num den) -> 
+          let denomPower = round (logBase 2 (fromIntegral den)) -- Convert denominator to power of 2
+          in MidiEvent (MidiTime 0) (MetaEvent (MIDI.TimeSignature (fromIntegral num) (fromIntegral denomPower) 24 8))
+        Nothing -> 
+          MidiEvent (MidiTime 0) (MetaEvent (MIDI.TimeSignature 4 2 24 8))  -- Default 4/4
+      
+      -- Configurable key signature (defaults to C major)
+      keySigEvent = case optKeySignature opts of
+        Just (Core.KeySignature root mode) ->
+          let (sharpsFlats, majorMinor) = keySignatureToMidi root mode
+          in MidiEvent (MidiTime 0) (MetaEvent (MIDI.KeySignature sharpsFlats majorMinor))
+        Nothing ->
+          MidiEvent (MidiTime 0) (MetaEvent (MIDI.KeySignature 0 0))  -- Default C major
+      
+      -- Configurable track name
+      trackNameEvent = MidiEvent (MidiTime 0) (MetaEvent (MIDI.TrackName (optTrackName opts)))
+      
   in [tempoEvent, timeSigEvent, keySigEvent, trackNameEvent]
+
+-- | Convert Wolfgang key signature to MIDI format
+keySignatureToMidi :: PitchClass -> Mode -> (Int, Int)
+keySignatureToMidi root mode = 
+  let sharpsFlats = case (root, mode) of
+        -- Major keys
+        (PitchClass 0, Major) -> 0   -- C major: no sharps/flats
+        (PitchClass 7, Major) -> 1   -- G major: 1 sharp
+        (PitchClass 2, Major) -> 2   -- D major: 2 sharps
+        (PitchClass 9, Major) -> 3   -- A major: 3 sharps
+        (PitchClass 4, Major) -> 4   -- E major: 4 sharps
+        (PitchClass 11, Major) -> 5  -- B major: 5 sharps
+        (PitchClass 6, Major) -> 6   -- F# major: 6 sharps
+        (PitchClass 1, Major) -> 7   -- C# major: 7 sharps
+        (PitchClass 5, Major) -> (-1) -- F major: 1 flat
+        (PitchClass 10, Major) -> (-2) -- Bb major: 2 flats
+        (PitchClass 3, Major) -> (-3) -- Eb major: 3 flats
+        (PitchClass 8, Major) -> (-4) -- Ab major: 4 flats
+        
+        -- Minor keys (relative to major)
+        (PitchClass 9, Minor) -> 0   -- A minor: no sharps/flats
+        (PitchClass 4, Minor) -> 1   -- E minor: 1 sharp
+        (PitchClass 11, Minor) -> 2  -- B minor: 2 sharps
+        (PitchClass 6, Minor) -> 3   -- F# minor: 3 sharps
+        (PitchClass 1, Minor) -> 4   -- C# minor: 4 sharps
+        (PitchClass 8, Minor) -> 5   -- G# minor: 5 sharps
+        (PitchClass 3, Minor) -> 6   -- D# minor: 6 sharps
+        (PitchClass 10, Minor) -> 7  -- A# minor: 7 sharps
+        (PitchClass 2, Minor) -> (-1) -- D minor: 1 flat
+        (PitchClass 7, Minor) -> (-2) -- G minor: 2 flats
+        (PitchClass 0, Minor) -> (-3) -- C minor: 3 flats
+        (PitchClass 5, Minor) -> (-4) -- F minor: 4 flats
+        
+        _ -> 0  -- Default to no accidentals
+        
+      majorMinor = case mode of
+        Major -> 0
+        Minor -> 1
+        _ -> 0  -- Default to major for modes
+        
+  in (sharpsFlats, majorMinor)

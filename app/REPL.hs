@@ -18,6 +18,7 @@ import Wolfgang.Combinators.Sequential
 import Wolfgang.Combinators.Parallel
 import Wolfgang.Combinators.Transform
 import Wolfgang.Theory.Scales
+import Wolfgang.Parser.Amadeus
 import Wolfgang.MIDI.Output
 import System.Console.Haskeline
 import Control.Monad.IO.Class (liftIO)
@@ -73,16 +74,24 @@ showHelp = outputStrLn $ unlines
   , "  :play EXPR         - Play musical expression"
   , "  :save FILE EXPR    - Save expression to MIDI file"
   , ""
-  , "Example Expressions:"
-  , "  note C4 quarter           - Single note"
-  , "  scale C major            - C major scale"
-  , "  chord Cmaj               - C major chord"
-  , "  seq [C4, D4, E4]         - Sequential notes"
-  , "  par [melody1, melody2]   - Parallel composition"
+  , "Wolfgang .amadeus Syntax (Full Support):"
+  , "  rest quarter              - Rest (silence)"
+  , "  chord [C4, E4, G4] half   - Chord with explicit notes"
+  , "  seq [C4 quarter, D4 quarter, E4 quarter] - Sequential notes"
+  , "  par [melody, harmony]     - Parallel composition"
+  , "  transpose 2 melody        - Transpose by semitones"
+  , "  repeat 4 pattern          - Repeat pattern"
+  , "  scale C major             - Major scale"
+  , "  scale D minor             - Minor scale"
+  , "  Cmaj quarter              - Named chords (Cmaj, Dmin, etc.)"
+  , ""
+  , "REPL Shortcuts:"
+  , "  C4 quarter                - Single note (shorthand)"
   , ""
   , "Available Notes: C, D, E, F, G, A, B (with octave numbers)"
-  , "Available Durations: whole, half, quarter, eighth, sixteenth"
-  , "Available Chords: maj, min, dim, aug, maj7, min7, dom7"
+  , "Available Durations: whole, half, quarter, eighth, sixteenth, w, h, q, e, s"
+  , "Available Modes: major, minor, dorian, phrygian, lydian, mixolydian, locrian"
+  , "Available Chords: Cmaj, Dmin, etc."
   ]
 
 evaluateExpression :: String -> InputT IO ()
@@ -109,39 +118,51 @@ saveExpression filename input = case parseExpression input of
     outputStrLn $ "Saved to " ++ filename
   Nothing -> outputStrLn "Parse error: Cannot save invalid expression"
 
--- | Simple expression parser (placeholder implementation)
+-- | Parse expression using the Amadeus parser with REPL-friendly extensions
 parseExpression :: String -> Maybe Music
-parseExpression input = case words input of
-  ["note", pitchStr, durStr] -> do
-    pitch <- mkPitch pitchStr
-    dur <- parseDuration durStr
-    return $ mkNote pitchStr dur
-  ["rest", durStr] -> do
-    dur <- parseDuration durStr
-    return $ rest dur
-  ["scale", rootStr, "major"] -> do
-    root <- parsePitchClass rootStr
-    let scale = scaleFromRoot root Major
-        pitches = map (\pc -> Pitch pc (Octave 4)) (scaleNotes scale)
-    return $ seqM $ map (\p -> note p quarter (Velocity 80) MF) pitches
-  _ -> Nothing
+parseExpression input = 
+  case parseAmadeusString input of
+    Right music -> Just music
+    Left _ -> parseReplExtensions input
+  where
+    -- Handle REPL-specific extensions and shortcuts
+    parseReplExtensions expr = case words expr of
+      -- Single note shorthand: C4 quarter (without "note" keyword)
+      [noteStr, durStr] 
+        | isNotePitch noteStr -> do
+            pitch <- mkPitch noteStr
+            dur <- parseDuration durStr
+            return $ mkNote noteStr dur
+      
+      -- Chord shorthand: Cmaj quarter (already handled by Amadeus parser)
+      [chordStr, durStr] -> parseChordShorthand chordStr durStr
+      
+      _ -> Nothing
+    
+    -- Check if a string looks like a note pitch (C4, D#5, etc.)
+    isNotePitch str = case mkPitch str of
+      Just _ -> True
+      Nothing -> False
 
--- | Parse duration from string
+-- | Parse chord shorthand for REPL convenience
+parseChordShorthand :: String -> String -> Maybe Music
+parseChordShorthand chordStr durStr = do
+  dur <- parseDuration durStr
+  case chordStr of
+    -- Try parsing as a simple chord name
+    _ | Just pitch <- mkPitch chordStr -> return (note pitch dur (Velocity 80) MF)
+      | otherwise -> Nothing
+
+-- | Parse duration from string (reuse from Amadeus but keep simple for REPL)
 parseDuration :: String -> Maybe Duration
 parseDuration "whole" = Just whole
 parseDuration "half" = Just half
 parseDuration "quarter" = Just quarter
 parseDuration "eighth" = Just eighth
 parseDuration "sixteenth" = Just sixteenth
+parseDuration "w" = Just whole
+parseDuration "h" = Just half
+parseDuration "q" = Just quarter
+parseDuration "e" = Just eighth
+parseDuration "s" = Just sixteenth
 parseDuration _ = Nothing
-
--- | Parse pitch class from string
-parsePitchClass :: String -> Maybe PitchClass
-parsePitchClass "C" = Just c
-parsePitchClass "D" = Just d
-parsePitchClass "E" = Just e
-parsePitchClass "F" = Just f
-parsePitchClass "G" = Just g
-parsePitchClass "A" = Just a
-parsePitchClass "B" = Just b
-parsePitchClass _ = Nothing

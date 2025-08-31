@@ -43,6 +43,8 @@ module Wolfgang.Core.Types
     -- * Utility Types
   , Channel(..)
   , Tempo(..)
+  , Program(..)
+  , Mode(..)
   ) where
 
 import GHC.Generics (Generic)
@@ -138,7 +140,12 @@ data Transform
   | Diminuendo                 -- Gradual decrease in dynamics
   | SetTempo Tempo             -- Change tempo
   | SetChannel Channel         -- Set MIDI channel
+  | SetProgram Program         -- Set MIDI program/instrument
   deriving (Eq, Show, Generic)
+
+-- | MIDI program/instrument (0-127, General MIDI)
+newtype Program = Program Int
+  deriving (Eq, Ord, Show, Generic)
 
 -- | Time signature representation
 data TimeSignature = TimeSignature
@@ -152,7 +159,8 @@ data KeySignature = KeySignature
   , keyMode :: Mode            -- Major or minor
   } deriving (Eq, Show, Generic)
 
--- | Musical mode
+
+-- | Musical mode for scales and key signatures
 data Mode = Major | Minor | Dorian | Phrygian | Lydian | Mixolydian | Locrian
   deriving (Eq, Show, Enum, Generic)
 

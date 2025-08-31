@@ -37,7 +37,8 @@ module Wolfgang.Theory.Scales
   , subdominantOf
   ) where
 
-import Wolfgang.Core.Types
+import Wolfgang.Core.Types hiding (Mode, Major, Minor, Dorian, Phrygian, Lydian, Mixolydian, Locrian)
+import qualified Wolfgang.Core.Types as Core
 import Wolfgang.Core.Pitch
 import Wolfgang.Core.Duration (quarter)
 import Data.Maybe (catMaybes)

@@ -37,7 +37,8 @@ import Wolfgang.Core.Pitch
 import Wolfgang.Core.Duration
 import Wolfgang.Combinators.Sequential
 import Wolfgang.Combinators.Parallel
-import Wolfgang.Theory.Scales hiding (majorScale, minorScale)
+import Wolfgang.Theory.Scales hiding (Major, Minor, majorScale, minorScale)
+import qualified Wolfgang.Theory.Scales as Scales
 import Wolfgang.Theory.Chords
 import Wolfgang.MIDI.Output
 
@@ -53,14 +54,14 @@ twinkleTwinkle = seqM
 -- | C Major scale
 majorScale :: Music
 majorScale = 
-  let scale = scaleFromRoot c Major
+  let scale = scaleFromRoot c Scales.Major
       pitches = map (\pc -> Pitch pc (Octave 4)) (scaleNotes scale)
   in seqM $ map (\p -> note p quarter (Velocity 80) MF) pitches
 
 -- | A Minor scale  
 minorScale :: Music
 minorScale =
-  let scale = scaleFromRoot a Minor
+  let scale = scaleFromRoot a Scales.Minor
       pitches = map (\pc -> Pitch pc (Octave 4)) (scaleNotes scale)
   in seqM $ map (\p -> note p quarter (Velocity 80) MF) pitches
 

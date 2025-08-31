@@ -15,6 +15,7 @@ module Wolfgang.MIDI.Output
     writeMidiFile
   , saveMidi
   , exportMidi
+  , convertToMidiBytes
   ) where
 
 import Wolfgang.Core.Types hiding (MidiNote)
@@ -103,7 +104,29 @@ encodeMidiMessage msg = case msg of
   NoteOff (MidiChannel ch) (MidiNote note) (MidiVelocity vel) ->
     BS.pack [0x80 .|. fromIntegral ch, fromIntegral note, fromIntegral vel]
   
+  ControlChange (MidiChannel ch) (MidiController ctrl) value ->
+    BS.pack [0xB0 .|. fromIntegral ch, fromIntegral ctrl, value]
+  
+  ProgramChange (MidiChannel ch) (MidiProgram prog) ->
+    BS.pack [0xC0 .|. fromIntegral ch, fromIntegral prog]
+  
+  PitchBend (MidiChannel ch) value ->
+    let bendValue = value + 8192  -- Convert from -8192..8191 to 0..16383
+        lsb = fromIntegral (bendValue .&. 0x7F)
+        msb = fromIntegral ((bendValue `shiftR` 7) .&. 0x7F)
+    in BS.pack [0xE0 .|. fromIntegral ch, lsb, msb]
+  
+  ChannelPressure (MidiChannel ch) pressure ->
+    BS.pack [0xD0 .|. fromIntegral ch, pressure]
+  
+  PolyPressure (MidiChannel ch) (MidiNote note) pressure ->
+    BS.pack [0xA0 .|. fromIntegral ch, fromIntegral note, pressure]
+  
   MetaEvent metaMsg -> encodeMetaEvent metaMsg
+  
+  SystemExclusive sysexData ->
+    let dataBytes = BS.pack sysexData
+    in BS.concat [BS.pack [0xF0], dataBytes, BS.pack [0xF7]]
   
   _ -> BS.empty  -- Skip unknown events
 
@@ -116,14 +139,32 @@ encodeMetaEvent meta = case meta of
                              fromIntegral (tempo .&. 0xFF)]
     in BS.concat [BS.pack [0xFF, 0x51, 0x03], tempoBytes]
   
+  Wolfgang.MIDI.Types.TimeSignature num den clocks thirtySeconds ->
+    BS.concat [BS.pack [0xFF, 0x58, 0x04], BS.pack [num, den, clocks, thirtySeconds]]
+  
+  Wolfgang.MIDI.Types.KeySignature sharpsFlats majorMinor ->
+    let sfByte = fromIntegral $ if sharpsFlats >= 0 then sharpsFlats else 256 + sharpsFlats
+        mmByte = fromIntegral majorMinor
+    in BS.concat [BS.pack [0xFF, 0x59, 0x02], BS.pack [sfByte, mmByte]]
+  
   Wolfgang.MIDI.Types.TrackName name ->
     let nameBytes = BS8.pack name
     in BS.concat [BS.pack [0xFF, 0x03], encodeVariableLength (fromIntegral $ BS.length nameBytes), nameBytes]
   
+  Wolfgang.MIDI.Types.InstrumentName name ->
+    let nameBytes = BS8.pack name
+    in BS.concat [BS.pack [0xFF, 0x04], encodeVariableLength (fromIntegral $ BS.length nameBytes), nameBytes]
+  
+  Wolfgang.MIDI.Types.Marker text ->
+    let textBytes = BS8.pack text
+    in BS.concat [BS.pack [0xFF, 0x06], encodeVariableLength (fromIntegral $ BS.length textBytes), textBytes]
+  
+  Wolfgang.MIDI.Types.CuePoint text ->
+    let textBytes = BS8.pack text
+    in BS.concat [BS.pack [0xFF, 0x07], encodeVariableLength (fromIntegral $ BS.length textBytes), textBytes]
+  
   Wolfgang.MIDI.Types.EndOfTrack ->
     BS.pack [0xFF, 0x2F, 0x00]
-  
-  _ -> BS.empty  -- Skip other meta events for now
 
 -- | Encode variable-length quantity (MIDI delta time format)
 encodeVariableLength :: Int -> ByteString
