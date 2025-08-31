@@ -1,0 +1,126 @@
+cabal-version: 1.12
+
+-- This file has been generated from package.yaml by hpack version 0.38.1.
+--
+-- see: https://github.com/sol/hpack
+
+name:           Wolfgang
+version:        0.1.0.0
+synopsis:       A domain-specific language for composing music in Haskell
+description:    Please see the README on GitHub at <https://github.com/GriffinCanCode/Wolfgang#readme>
+category:       Music
+homepage:       https://github.com/GriffinCanCode/Wolfgang#readme
+bug-reports:    https://github.com/GriffinCanCode/Wolfgang/issues
+author:         Griffin
+maintainer:     griffin@griffin-code.com
+copyright:      2024 Griffin
+license:        MIT
+license-file:   LICENSE
+build-type:     Simple
+extra-source-files:
+    README.md
+    CHANGELOG.md
+
+source-repository head
+  type: git
+  location: https://github.com/GriffinCanCode/Wolfgang
+
+library
+  exposed-modules:
+      Wolfgang.Core.Types
+      Wolfgang.Core.Pitch
+      Wolfgang.Core.Duration
+      Wolfgang.Core.Music
+      Wolfgang.Combinators.Sequential
+      Wolfgang.Combinators.Parallel
+      Wolfgang.Combinators.Transform
+      Wolfgang.MIDI.Types
+      Wolfgang.MIDI.Compile
+      Wolfgang.MIDI.Output
+      Wolfgang.Theory.Scales
+      Wolfgang.Theory.Chords
+      Wolfgang.Parser.Amadeus
+      Wolfgang.Examples.Simple
+      Wolfgang.Examples.Classical
+  other-modules:
+      Paths_Wolfgang
+  hs-source-dirs:
+      src
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
+  build-depends:
+      QuickCheck >=2.14 && <3.0
+    , array ==0.5.*
+    , base >=4.7 && <5
+    , bytestring >=0.10 && <0.13
+    , containers >=0.6 && <0.8
+    , filepath >=1.4 && <1.6
+    , haskeline ==0.8.*
+    , midi >=0.2.2 && <0.3
+    , mtl >=2.2 && <3.0
+  default-language: Haskell2010
+
+executable wolfgang-exe
+  main-is: Main.hs
+  other-modules:
+      REPL
+      Paths_Wolfgang
+  hs-source-dirs:
+      app
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
+  build-depends:
+      QuickCheck >=2.14 && <3.0
+    , Wolfgang
+    , array ==0.5.*
+    , base >=4.7 && <5
+    , bytestring >=0.10 && <0.13
+    , containers >=0.6 && <0.8
+    , filepath >=1.4 && <1.6
+    , haskeline ==0.8.*
+    , midi >=0.2.2 && <0.3
+    , mtl >=2.2 && <3.0
+  default-language: Haskell2010
+
+test-suite wolfgang-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  other-modules:
+      Paths_Wolfgang
+  hs-source-dirs:
+      test
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
+  build-depends:
+      QuickCheck >=2.14 && <3.0
+    , Wolfgang
+    , array ==0.5.*
+    , base >=4.7 && <5
+    , bytestring >=0.10 && <0.13
+    , containers >=0.6 && <0.8
+    , filepath >=1.4 && <1.6
+    , haskeline ==0.8.*
+    , hspec >=2.7 && <3.0
+    , hspec-discover >=2.7 && <3.0
+    , midi >=0.2.2 && <0.3
+    , mtl >=2.2 && <3.0
+  default-language: Haskell2010
+
+benchmark wolfgang-bench
+  type: exitcode-stdio-1.0
+  main-is: Main.hs
+  other-modules:
+      Paths_Wolfgang
+  hs-source-dirs:
+      bench
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
+  build-depends:
+      QuickCheck >=2.14 && <3.0
+    , Wolfgang
+    , array ==0.5.*
+    , base >=4.7 && <5
+    , bytestring >=0.10 && <0.13
+    , containers >=0.6 && <0.8
+    , criterion >=1.5 && <2.0
+    , filepath >=1.4 && <1.6
+    , haskeline ==0.8.*
+    , midi >=0.2.2 && <0.3
+    , mtl >=2.2 && <3.0
+  default-language: Haskell2010

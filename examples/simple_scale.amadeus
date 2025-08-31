@@ -1,0 +1,13 @@
+# C Major Scale Example
+# Demonstrates scale syntax
+
+scale C major
+
+# A simple chord
+chord [C4,E4,G4] whole
+
+# Rest for dramatic effect
+rest quarter
+
+# Another chord
+chord [F4,A4,C5] half

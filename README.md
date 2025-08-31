@@ -31,7 +31,7 @@ main = writeMidi "output.mid" harmony
 ## Installation
 
 ```bash
-git clone https://github.com/your-username/Wolfgang.git
+git clone https://github.com/GriffinCanCode/Wolfgang.git
 cd Wolfgang
 stack build
 ```
