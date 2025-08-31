@@ -1,4 +1,4 @@
-# MusicDSL
+# Wolfgang
 
 A domain-specific language for composing music in Haskell, showcasing functional programming's composability and elegance in musical creation.
 
@@ -13,7 +13,7 @@ A domain-specific language for composing music in Haskell, showcasing functional
 ## Quick Start
 
 ```haskell
-import MusicDSL
+import Wolfgang
 
 -- Create a simple melody
 melody :: Music
@@ -31,8 +31,8 @@ main = writeMidi "output.mid" harmony
 ## Installation
 
 ```bash
-git clone https://github.com/your-username/MusicDSL.git
-cd MusicDSL
+git clone https://github.com/your-username/Wolfgang.git
+cd Wolfgang
 stack build
 ```
 
@@ -40,12 +40,12 @@ stack build
 
 ### Interactive REPL
 ```bash
-stack exec music-repl
+stack exec wolfgang-repl
 ```
 
 ### Compile and run examples
 ```bash
-stack exec music-dsl-exe examples/twinkle.hs
+stack exec wolfgang-exe examples/twinkle.hs
 ```
 
 ## Documentation

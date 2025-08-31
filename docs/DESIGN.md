@@ -1,4 +1,4 @@
-# MusicDSL - Design Document
+# Wolfgang - Design Document
 
 ## Table of Contents
 1. [Overview](#overview)
@@ -13,7 +13,7 @@
 
 ## Overview
 
-MusicDSL is a domain-specific language for composing music in Haskell, designed to showcase the language's composability and functional programming paradigms. The DSL will enable users to create complex musical compositions through simple, combinable functions while maintaining type safety and mathematical rigor.
+Wolfgang is a domain-specific language for composing music in Haskell, designed to showcase the language's composability and functional programming paradigms. The DSL will enable users to create complex musical compositions through simple, combinable functions while maintaining type safety and mathematical rigor.
 
 ### Key Features
 - **Compositional**: Functions combine naturally to build complex musical phrases

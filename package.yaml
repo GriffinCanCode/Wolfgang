@@ -1,6 +1,6 @@
-name:                MusicDSL
+name:                Wolfgang
 version:             0.1.0.0
-github:              "your-username/MusicDSL"
+github:              "your-username/Wolfgang"
 license:             MIT
 author:              "Your Name"
 maintainer:          "your.email@example.com"
@@ -17,7 +17,7 @@ category:            Music
 # To avoid duplicated efforts in documentation and dealing with the
 # complications of embedding Haddock markup inside cabal files, it is
 # common to point users to the README.md file.
-description:         Please see the README on GitHub at <https://github.com/your-username/MusicDSL#readme>
+description:         Please see the README on GitHub at <https://github.com/your-username/Wolfgang#readme>
 
 dependencies:
 - base >= 4.7 && < 5
@@ -41,23 +41,23 @@ ghc-options:
 library:
   source-dirs: src
   exposed-modules:
-  - MusicDSL.Core.Types
-  - MusicDSL.Core.Pitch
-  - MusicDSL.Core.Duration
-  - MusicDSL.Core.Music
-  - MusicDSL.Combinators.Sequential
-  - MusicDSL.Combinators.Parallel
-  - MusicDSL.Combinators.Transform
-  - MusicDSL.MIDI.Types
-  - MusicDSL.MIDI.Compile
-  - MusicDSL.MIDI.Output
-  - MusicDSL.Theory.Scales
-  - MusicDSL.Theory.Chords
-  - MusicDSL.Examples.Simple
-  - MusicDSL.Examples.Classical
+  - Wolfgang.Core.Types
+  - Wolfgang.Core.Pitch
+  - Wolfgang.Core.Duration
+  - Wolfgang.Core.Music
+  - Wolfgang.Combinators.Sequential
+  - Wolfgang.Combinators.Parallel
+  - Wolfgang.Combinators.Transform
+  - Wolfgang.MIDI.Types
+  - Wolfgang.MIDI.Compile
+  - Wolfgang.MIDI.Output
+  - Wolfgang.Theory.Scales
+  - Wolfgang.Theory.Chords
+  - Wolfgang.Examples.Simple
+  - Wolfgang.Examples.Classical
 
 executables:
-  music-dsl-exe:
+  wolfgang-exe:
     main:                Main.hs
     source-dirs:         app
     ghc-options:
@@ -65,9 +65,9 @@ executables:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - MusicDSL
+    - Wolfgang
 
-  music-repl:
+  wolfgang-repl:
     main:                REPL.hs
     source-dirs:         app
     ghc-options:
@@ -75,11 +75,11 @@ executables:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - MusicDSL
+    - Wolfgang
     - haskeline >= 0.8 && < 0.9
 
 tests:
-  music-dsl-test:
+  wolfgang-test:
     main:                Spec.hs
     source-dirs:         test
     ghc-options:
@@ -87,12 +87,12 @@ tests:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - MusicDSL
+    - Wolfgang
     - hspec >= 2.7 && < 3.0
     - hspec-discover >= 2.7 && < 3.0
 
 benchmarks:
-  music-dsl-bench:
+  wolfgang-bench:
     main:                Main.hs
     source-dirs:         bench
     ghc-options:
@@ -100,5 +100,5 @@ benchmarks:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - MusicDSL
+    - Wolfgang
     - criterion >= 1.5 && < 2.0

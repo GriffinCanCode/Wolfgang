@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0.0] - 2024-01-XX
 
 ### Added
-- Initial release of MusicDSL
+- Initial release of Wolfgang
 - Core musical types (Pitch, Duration, Note, Music)
 - Composition combinators
 - MIDI file generation
