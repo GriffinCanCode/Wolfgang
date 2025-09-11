@@ -45,16 +45,23 @@ import Data.Maybe (isJust, fromJust)
 import Text.Read (readMaybe)
 
 -- | Create a pitch from string notation (e.g., "C4", "F#5", "Bb3")
+-- | Also supports pitch classes without octaves, defaulting to octave 4 (middle C)
 mkPitch :: String -> Maybe Pitch
 mkPitch s = case s of
-  [pc, oct] -> do
-    pitchClass <- parsePitchClass [pc]
-    octave <- parseOctave [oct]
-    return $ Pitch pitchClass octave
-  [pc, acc, oct] -> do
+  [pc, acc, oct] -> do  -- Three chars: pitch + accidental + octave (e.g., "G#4")
     pitchClass <- parsePitchClassWithAcc [pc, acc]
     octave <- parseOctave [oct]
     return $ Pitch pitchClass octave
+  [pc, acc] -> do  -- Two chars: try pitch + accidental first (e.g., "G#")
+    case parsePitchClassWithAcc [pc, acc] of
+      Just pitchClass -> return $ Pitch pitchClass (Octave 4)
+      Nothing -> do  -- If that fails, try pitch + octave (e.g., "C4")
+        pitchClass <- parsePitchClass [pc]
+        octave <- parseOctave [acc]
+        return $ Pitch pitchClass octave
+  [pc] -> do  -- Just pitch class - default to octave 4 (e.g., "G")
+    pitchClass <- parsePitchClass [pc]
+    return $ Pitch pitchClass (Octave 4)
   _ -> Nothing
   where
     parsePitchClass "C" = Just (PitchClass 0)
@@ -201,3 +208,6 @@ f5 = Pitch f (Octave 5)
 g5 = Pitch g (Octave 5)
 a5 = Pitch a (Octave 5)
 b5 = Pitch b (Octave 5)
+
+
+

@@ -1,0 +1,334 @@
+# La Campanella - Franz Liszt (Grande étude de Paganini No. 3)
+# A comprehensive demonstration of Wolfgang DSL capabilities
+# Capturing the virtuosic bell effects, octave jumps, and technical brilliance
+
+# === PIECE SETTINGS ===
+# Allegretto in 6/8 time  
+tempo 108
+# Compound meter characteristic of the piece
+timesig 6 8
+# 5 sharps - the original key
+key G# minor
+
+# === THEMATIC MATERIALS ===
+
+# Main bell theme - the famous "campanella" motif
+# High register with staccato articulation to simulate bells
+bell_theme = seq [
+    G#6 dottedEighth staccato f,
+    D#7 sixteenth staccato f,
+    B6 eighth staccato mf,
+    G#6 eighth staccato mf,
+    D#6 dottedQuarter staccato p,
+    
+    # Variation with ornaments
+    G#6 sixteenth staccato f,
+    A#6 sixteenth staccato f,
+    B6 sixteenth staccato f,
+    D#7 sixteenth staccato ff,
+    G#7 eighth staccato ff,
+    D#7 eighth staccato f,
+    B6 dottedQuarter staccato mf
+]
+
+# Virtuosic descending scale passage
+virtuosic_descent = seq [
+    D#7 sixteenth legato ff,
+    C#7 sixteenth legato ff,
+    B6 sixteenth legato f,
+    A#6 sixteenth legato f,
+    G#6 sixteenth legato mf,
+    F#6 sixteenth legato mf,
+    E6 sixteenth legato mf,
+    D#6 sixteenth legato p,
+    C#6 sixteenth legato p,
+    B5 sixteenth legato p,
+    A#5 sixteenth legato pp,
+    G#5 eighth legato pp
+]
+
+# Rapid octave jumps - signature technique
+octave_jumps = seq [
+    par [
+        seq [G#3 sixteenth staccato f, rest sixteenth, G#3 sixteenth staccato f, rest sixteenth],
+        seq [rest sixteenth, G#5 sixteenth accent f, rest sixteenth, G#5 sixteenth accent f]
+    ],
+    par [
+        seq [D#3 sixteenth staccato f, rest sixteenth, D#3 sixteenth staccato f, rest sixteenth],  
+        seq [rest sixteenth, D#6 sixteenth accent ff, rest sixteenth, D#6 sixteenth accent ff]
+    ]
+]
+
+# Arpeggiated accompaniment pattern
+arpeggio_accompaniment = seq [
+    G#3 sixteenth p,
+    B3 sixteenth p,
+    D#4 sixteenth p,
+    G#4 sixteenth mp,
+    B4 sixteenth mp,
+    D#5 sixteenth mf,
+    
+    # Descending
+    B4 sixteenth mf,
+    G#4 sixteenth mp,
+    D#4 sixteenth mp,
+    B3 sixteenth p,
+    G#3 sixteenth p,
+    rest sixteenth
+]
+
+# Chromatic runs with dynamic build
+chromatic_buildup = crescendo seq [
+    G#4 sixteenth legato pp,
+    A4 sixteenth legato pp,
+    A#4 sixteenth legato p,
+    B4 sixteenth legato p,
+    C5 sixteenth legato mp,
+    C#5 sixteenth legato mp,
+    D5 sixteenth legato mf,
+    D#5 sixteenth legato mf,
+    E5 sixteenth legato f,
+    F5 sixteenth legato f,
+    F#5 sixteenth legato ff,
+    G5 eighth accent ff
+]
+
+# === HARMONIC PROGRESSIONS ===
+
+# G# minor chord progression with extensions
+gsharp_minor_progression = seq [
+    chord [G#3,B3,D#4] dottedQuarter p,
+    chord [A#3,C#4,E4,G#4] dottedQuarter mp,  # Neapolitan 6th
+    chord [B3,D#4,F#4,A#4] dottedQuarter mf,  # Major III
+    chord [C#4,E#4,G#4,B4] dottedQuarter f    # Augmented 6th
+]
+
+# Diminished chord sequence for tension
+diminished_sequence = seq [
+    chord [G#4,B4,D5,F5] eighth dim staccato f,
+    chord [A4,C5,D#5,F#5] eighth dim staccato f,
+    chord [A#4,C#5,E5,G5] eighth dim staccato ff,
+    rest eighth
+]
+
+# === TEXTURAL VARIATIONS ===
+
+# Countermelody in middle register
+countermelody = seq [
+    D#5 quarter tenuto mp,
+    C#5 eighth legato mp,
+    B4 quarter tenuto mp,
+    A#4 eighth legato mp,
+    G#4 dottedQuarter legato p
+]
+
+# Bass line with dramatic leaps
+bass_line = seq [
+    G#1 eighth marcato f,
+    rest eighth,
+    G#2 eighth accent mf,
+    G#1 eighth marcato f,
+    rest eighth,
+    D#2 eighth accent mf
+]
+
+# === ADVANCED TECHNIQUES ===
+
+# Tremolo effect simulation
+tremolo_effect = repeat 8 seq [
+    G#5 thirtysecond staccato f,
+    B5 thirtysecond staccato f
+]
+
+# Polyrhythmic passage (3 against 2)
+polyrhythmic_section = par [
+    # Right hand triplets
+    seq [
+        tripletEighth [G#5 tripletEighth legato mf, A#5 tripletEighth legato mf, B5 tripletEighth legato mf],
+        tripletEighth [C#6 tripletEighth legato f, D#6 tripletEighth legato f, E6 tripletEighth legato f]
+    ],
+    # Left hand regular eighths
+    seq [
+        G#3 eighth p,
+        B3 eighth p,
+        D#4 eighth mp,
+        G#4 eighth mp
+    ]
+]
+
+# Rapid scale with fingered legato
+rapid_scale = seq [
+    scale G# minor,  # Use our scale generation
+    transpose 12 scale G# minor,  # Octave higher
+    transpose -12 scale G# minor  # Octave lower
+]
+
+# === DYNAMIC EFFECTS ===
+
+# Crescendo passage with accelerando simulation
+building_passage = crescendo seq [
+    G#4 quarter legato pp,
+    transpose 2 G#4 dottedEighth legato p,  # Slight chromatic rise
+    transpose 4 G#4 eighth legato mp,
+    transpose 7 G#4 eighth legato f,
+    transpose 12 G#4 quarter accent ff
+]
+
+# Echo effects with diminishing dynamics
+echo_effects = seq [
+    bell_theme,
+    diminuendo transpose 12 bell_theme,
+    diminuendo diminuendo transpose -12 bell_theme
+]
+
+# === CADENZA SECTION ===
+
+# Free-form cadenza showcasing all techniques
+cadenza = seq [
+    # Opening flourish
+    virtuosic_descent,
+    rest eighth,
+    
+    # Bell theme variations
+    transpose 12 bell_theme,
+    tremolo_effect,
+    
+    # Dramatic pause and buildup
+    rest quarter,
+    building_passage,
+    
+    # Octave leap sequence
+    octave_jumps,
+    octave_jumps,
+    
+    # Final ascending run
+    chromatic_buildup,
+    transpose 12 chromatic_buildup,
+    
+    # Climactic chord
+    chord [G#4,B4,D#5,G#5,B5,D#6] whole accent fff
+]
+
+# === STRUCTURAL SECTIONS ===
+
+# Opening statement
+opening = seq [
+    # Gentle introduction
+    par [
+        bell_theme,
+        arpeggio_accompaniment
+    ],
+    
+    # Harmonic development
+    par [
+        countermelody,
+        gsharp_minor_progression
+    ]
+]
+
+# Development section with modulation
+development = seq [
+    # Transpose to relative major (B major)
+    key B major,
+    transpose 3 opening,  # Minor third up to B major
+    
+    # Return to G# minor with intensity
+    key G# minor,
+    par [
+        virtuosic_descent,
+        diminished_sequence,
+        bass_line
+    ]
+]
+
+# Recapitulation with ornamentation
+recapitulation = seq [
+    # Enhanced bell theme
+    par [
+        bell_theme,
+        transpose -12 bell_theme,  # Octave doubling
+        arpeggio_accompaniment
+    ],
+    
+    # Polyrhythmic development
+    polyrhythmic_section,
+    
+    # Echo effects
+    echo_effects
+]
+
+# Climactic finale
+finale = seq [
+    # Build to climax
+    par [
+        crescendo bell_theme,
+        crescendo bass_line,
+        crescendo octave_jumps
+    ],
+    
+    # Cadenza
+    cadenza,
+    
+    # Final statements
+    chord [G#2,B2,D#3,G#3,B3,D#4,G#4,B4] whole accent fff,
+    rest quarter,
+    G#4 dottedHalf accent fff
+]
+
+# === COMPLETE COMPOSITION ===
+
+# Full La Campanella arrangement
+la_campanella = seq [
+    # Structural sections
+    opening,
+    development,
+    recapitulation,
+    finale
+]
+
+# === ALTERNATIVE PERFORMANCE VERSION ===
+
+# Simplified version focusing on bell effects
+bell_study = seq [
+    repeat 4 par [
+        bell_theme,
+        arpeggio_accompaniment
+    ],
+    
+    octave_jumps,
+    octave_jumps,
+    
+    par [
+        diminuendo bell_theme,
+        diminuendo arpeggio_accompaniment
+    ],
+    
+    chord [G#3,B3,D#4,G#4] whole p
+]
+
+# === TECHNICAL STUDY EXTRACTS ===
+
+# Octave study
+octave_study = repeat 8 octave_jumps
+
+# Scale study  
+scale_study = seq [
+    scale G# minor,
+    transpose 12 scale G# minor,
+    scale G# harmonic,
+    transpose 12 scale G# harmonic,
+    scale G# melodic,
+    transpose 12 scale G# melodic
+]
+
+# Arpeggio study
+arpeggio_study = seq [
+    repeat 4 arpeggio_accompaniment,
+    repeat 4 transpose 12 arpeggio_accompaniment,
+    repeat 4 transpose -12 arpeggio_accompaniment
+]
+
+# === FINAL EXPORT ===
+
+# Export the complete La Campanella
+la_campanella

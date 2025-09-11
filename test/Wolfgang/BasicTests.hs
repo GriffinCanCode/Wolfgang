@@ -20,6 +20,8 @@ import Wolfgang.Core.Types
 import Wolfgang.Core.Music
 import Wolfgang.Core.Pitch
 import Wolfgang.Core.Duration
+import Wolfgang.Parser.Amadeus
+import Wolfgang.Theory.Chords
 
 spec :: Spec
 spec = describe "Basic Wolfgang MIDI Tests" $ do
@@ -107,3 +109,106 @@ spec = describe "Basic Wolfgang MIDI Tests" $ do
           let notes = analysisNotes analysis
           length notes `shouldBe` 1
           eventVelocity (head notes) `shouldBe` MIDI.MidiVelocity 100
+
+  describe "Bass Notes and Slash Chords" $ do
+    it "parses simple slash chord notation" $ do
+      case parseSlashChord "Cmaj/E" of
+        Just (chord, bass) -> do
+          chord `shouldBe` "Cmaj"
+          bass `shouldBe` e
+        Nothing -> expectationFailure "Failed to parse slash chord"
+
+    it "parses complex slash chord notation" $ do
+      case parseSlashChord "Fmaj7/A" of
+        Just (chord, bass) -> do
+          chord `shouldBe` "Fmaj7"  
+          bass `shouldBe` a
+        Nothing -> expectationFailure "Failed to parse complex slash chord"
+
+    it "returns Nothing for non-slash chords" $ do
+      parseSlashChord "Cmaj" `shouldBe` Nothing
+
+    it "parses chord structure with bass note" $ do
+      case parseChordStructure "Cmaj/E" of
+        Just (root, quality, extensions, bassNote) -> do
+          root `shouldBe` c
+          quality `shouldBe` MajorChord
+          extensions `shouldBe` []
+          bassNote `shouldBe` Just e
+        Nothing -> expectationFailure "Failed to parse chord structure with bass"
+
+    it "parses chord structure without bass note" $ do
+      case parseChordStructure "Cmaj" of
+        Just (root, quality, extensions, bassNote) -> do
+          root `shouldBe` c
+          quality `shouldBe` MajorChord
+          extensions `shouldBe` []
+          bassNote `shouldBe` Nothing
+        Nothing -> expectationFailure "Failed to parse chord structure without bass"
+
+    it "builds chord with bass note correctly" $ do
+      let chordType = ChordType c MajorChord RootPosition [] (Just e)
+      let chord = buildChord chordType (Octave 4) quarter (Velocity 80) MF
+      let notes = chordNotes chord
+      length notes `shouldBe` 4  -- 3 chord tones + 1 bass note
+      -- Bass note should be in lower octave
+      let bassNote = head notes
+      let Pitch bassPc (Octave bassOct) = notePitch bassNote
+      bassPc `shouldBe` e
+      bassOct `shouldBe` 3  -- One octave lower
+
+    it "compiles slash chord to MIDI correctly" $ do
+      let result = parseAmadeusString "Cmaj/E quarter"
+      case result of
+        Left err -> expectationFailure $ "Failed to parse slash chord: " ++ show err
+        Right music -> do
+          let midiFile = compileToMidiFile defaultCompileOptions music
+          let midiBytes = convertToMidiBytes midiFile
+          case parseMidiBytes midiBytes of
+            Left err -> expectationFailure $ "Failed to compile slash chord to MIDI: " ++ err
+            Right analysis -> do
+              let notes = analysisNotes analysis
+              length notes `shouldBe` 4  -- Should have 4 notes (bass + chord tones)
+              -- Check that we have the expected MIDI notes
+              let midiNotes = map eventNote notes
+              -- E3 (bass) = 52, C4 = 60, E4 = 64, G4 = 67
+              midiNotes `shouldContain` [MIDI.MidiNote 52]  -- E in bass
+              midiNotes `shouldContain` [MIDI.MidiNote 60]  -- C
+              midiNotes `shouldContain` [MIDI.MidiNote 64]  -- E
+              midiNotes `shouldContain` [MIDI.MidiNote 67]  -- G
+
+    it "handles multiple slash chords in sequence" $ do
+      let result = parseAmadeusString "seq [Cmaj/E quarter, Fmaj/A quarter, Gmaj/B quarter]"
+      case result of
+        Left err -> expectationFailure $ "Failed to parse chord sequence: " ++ show err  
+        Right music -> do
+          let midiFile = compileToMidiFile defaultCompileOptions music
+          let midiBytes = convertToMidiBytes midiFile
+          case parseMidiBytes midiBytes of
+            Left err -> expectationFailure $ "Failed to compile chord sequence: " ++ err
+            Right analysis -> do
+              let notes = analysisNotes analysis
+              length notes `shouldBe` 12  -- 3 chords * 4 notes each
+
+    it "handles slash chords with seventh extensions" $ do
+      let result = parseAmadeusString "Cmaj7/E quarter"
+      case result of
+        Left err -> expectationFailure $ "Failed to parse seventh slash chord: " ++ show err
+        Right music -> do
+          let midiFile = compileToMidiFile defaultCompileOptions music
+          let midiBytes = convertToMidiBytes midiFile
+          case parseMidiBytes midiBytes of
+            Left err -> expectationFailure $ "Failed to compile seventh slash chord: " ++ err
+            Right analysis -> do
+              let notes = analysisNotes analysis
+              length notes `shouldBe` 5  -- Bass + 4 chord tones (root, 3rd, 5th, 7th)
+
+    it "preserves bass note with chord inversions" $ do
+      let chordType = ChordType c MajorChord FirstInversion [] (Just e)
+      let chord = buildChord chordType (Octave 4) quarter (Velocity 80) MF
+      let notes = chordNotes chord
+      -- Even with inversion, bass note should still be present and in lower octave
+      let bassNote = head notes
+      let Pitch bassPc (Octave bassOct) = notePitch bassNote
+      bassPc `shouldBe` e
+      bassOct `shouldBe` 3

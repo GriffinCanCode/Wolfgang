@@ -1,0 +1,104 @@
+# Bass Note and Slash Chord Examples
+# Demonstrating slash chord notation and bass note functionality
+
+# Basic slash chords - chord with specified bass note
+tempo 120
+key C major
+timesig 4/4
+
+# Major chords with different bass notes
+basic_slash_chords = seq [
+  Cmaj/E quarter,    # C major with E in bass (first inversion)
+  Fmaj/A quarter,    # F major with A in bass (first inversion)
+  Gmaj/B quarter,    # G major with B in bass (first inversion)
+  Cmaj quarter       # Back to root position
+]
+
+# Minor chords with bass notes  
+minor_slash_chords = seq [
+  Dmin/F quarter,    # D minor with F in bass (first inversion)
+  Gmin/Bb quarter,   # G minor with Bb in bass (first inversion)
+  Amin/C quarter,    # A minor with C in bass (first inversion)
+  Dmin quarter       # Back to root position
+]
+
+# Seventh chords with bass notes
+seventh_slash_chords = seq [
+  Cmaj7/E quarter,   # C major 7th with E in bass
+  Dmin7/F quarter,   # D minor 7th with F in bass
+  G7/B quarter,      # G dominant 7th with B in bass
+  Cmaj7 quarter      # Back to root position
+]
+
+# Extended chords with bass notes
+extended_slash_chords = seq [
+  Cmaj9/E quarter,   # C major 9th with E in bass
+  Dmin11/F quarter,  # D minor 11th with F in bass
+  G13/B quarter,     # G 13th with B in bass
+  Cmaj9 quarter      # Back to root position
+]
+
+# Bass notes that create different harmonic colors
+colorful_bass_notes = seq [
+  Cmaj/D quarter,    # C major with D bass (sus2 flavor)
+  Fmaj/G quarter,    # F major with G bass (creates 9th feeling)
+  Gmaj/F quarter,    # G major with F bass (dominant feel)
+  Cmaj/Bb quarter    # C major with Bb bass (b7 feeling)
+]
+
+# Jazz standard progression using slash chords
+jazz_progression = seq [
+  Cmaj7 quarter,     # I
+  Amin7/C quarter,   # vi with bass creating smooth voice leading
+  Dmin7/F quarter,   # ii with bass
+  G7/B quarter,      # V with bass
+  Cmaj7 quarter      # I
+]
+
+# Pop progression with slash chords
+pop_progression = seq [
+  Cmaj quarter,      # I
+  Gmaj/B quarter,    # V with bass creating descending line
+  Amin quarter,      # vi
+  Fmaj/A quarter     # IV with bass creating ascending line
+]
+
+# Classical style bass movement
+classical_bass_movement = seq [
+  Cmaj quarter,      # I
+  Cmaj/E quarter,    # I6 (first inversion)
+  Fmaj quarter,      # IV
+  Fmaj/A quarter,    # IV6 (first inversion)
+  Gmaj quarter,      # V
+  Gmaj/B quarter,    # V6 (first inversion)
+  Cmaj quarter       # I
+]
+
+# Demonstrate parallel composition with bass line
+melody = seq [C5 quarter, D5 quarter, E5 quarter, F5 quarter]
+bass_line = seq [Cmaj/C quarter, Fmaj/F quarter, Gmaj/G quarter, Cmaj/C quarter]
+harmonized_example = par [melody, bass_line]
+
+# Complete bass note demonstration
+full_demo = seq [
+  basic_slash_chords,
+  rest quarter,
+  minor_slash_chords, 
+  rest quarter,
+  seventh_slash_chords,
+  rest quarter,
+  extended_slash_chords,
+  rest quarter,
+  colorful_bass_notes,
+  rest quarter,
+  jazz_progression,
+  rest quarter,
+  pop_progression,
+  rest quarter,
+  classical_bass_movement,
+  rest quarter,
+  harmonized_example
+]
+
+# Main composition
+full_demo

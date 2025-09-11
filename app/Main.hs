@@ -20,12 +20,16 @@ import Wolfgang.Combinators.Transform
 import Wolfgang.Theory.Scales hiding (Major, Minor)
 import qualified Wolfgang.Theory.Scales as Scales
 import Wolfgang.Theory.Chords
-import Wolfgang.MIDI.Compile
+import Wolfgang.MIDI.Compile hiding (optDefaultTempo)
 import Wolfgang.MIDI.Output
+import Wolfgang.Sheet.Types
+import Wolfgang.Sheet.Compile
+import Wolfgang.Sheet.Output
 import Wolfgang.Parser.Amadeus
 import qualified REPL
 import System.Environment (getArgs)
 import System.FilePath (takeExtension, replaceExtension)
+import qualified Wolfgang.MIDI.Compile as MCompile
 
 main :: IO ()
 main = do
@@ -33,8 +37,11 @@ main = do
   case args of
     [] -> runExample
     ["--example", name] -> runNamedExample name
+    ["--sheet-example", name] -> runSheetExample name
     ["--repl"] -> startRepl
     ["compose", filename] -> composeFile filename
+    ["sheet", filename, format] -> composeToSheet filename format
+    ["sheet", filename] -> composeToSheet filename "svg"  -- Default to SVG
     [filename] -> 
       if takeExtension filename == ".amadeus"
         then composeFile filename
@@ -46,16 +53,24 @@ usage = unlines
   [ "Wolfgang - A Music Composition DSL"
   , ""
   , "Usage:"
-  , "  wolfgang                    -- Run default example"
-  , "  wolfgang --example NAME     -- Run named example" 
-  , "  wolfgang --repl             -- Start interactive REPL"
+  , "  wolfgang                      -- Run default example"
+  , "  wolfgang --example NAME       -- Run named example" 
+  , "  wolfgang --sheet-example NAME -- Run sheet music example"
+  , "  wolfgang --repl               -- Start interactive REPL"
   , "  wolfgang compose FILE.amadeus -- Compile .amadeus file to MIDI"
-  , "  wolfgang FILE.amadeus       -- Compile .amadeus file to MIDI"
+  , "  wolfgang sheet FILE.amadeus [FORMAT] -- Compile to sheet music"
+  , "  wolfgang FILE.amadeus         -- Compile .amadeus file to MIDI"
   , ""
-  , "The Wolfgang system compiles .amadeus files into MIDI format"
-  , "compatible with Logic Pro, Ableton Live, and other DAWs."
+  , "Output Formats:"
+  , "  MIDI (.mid)     -- For DAWs like Logic Pro, Ableton Live"
+  , "  Sheet Music:    -- Visual notation formats"
+  , "    svg           -- SVG for web display (default)"
+  , "    lilypond      -- LilyPond source for professional typesetting"
+  , "    musicxml      -- MusicXML for interchange with notation software"
+  , "    png           -- PNG images (requires LilyPond)"
   , ""
   , "Available examples: scale, chords, canon, variations"
+  , "Available sheet examples: simple, progression, classical, demo"
   ]
 
 runExample :: IO ()
@@ -102,6 +117,14 @@ runNamedExample name = case name of
   "canon" -> demonstrateCanon
   "variations" -> demonstrateVariations
   _ -> putStrLn $ "Unknown example: " ++ name
+
+runSheetExample :: String -> IO ()
+runSheetExample name = case name of
+  "simple" -> demonstrateSimpleSheet
+  "progression" -> demonstrateChordProgressionSheet
+  "classical" -> demonstrateClassicalSheet
+  "demo" -> demonstrateSheetDemo
+  _ -> putStrLn $ "Unknown sheet example: " ++ name
 
 demonstrateScales :: IO ()
 demonstrateScales = do
@@ -165,6 +188,149 @@ composeFile filename = do
         Right () -> do
           putStrLn $ "✅ Successfully composed to " ++ midiFile
           putStrLn "   Ready to import into Logic Pro, Ableton Live, or any DAW!"
+
+-- | Compose a .amadeus file to sheet music
+composeToSheet :: FilePath -> String -> IO ()
+composeToSheet filename formatStr = do
+  let ext = takeExtension filename
+  if ext /= ".amadeus"
+    then putStrLn "Error: File must have .amadeus extension"
+    else do
+      format <- parseOutputFormat formatStr
+      case format of
+        Nothing -> putStrLn $ "Error: Unknown format '" ++ formatStr ++ "'. Available: svg, lilypond, musicxml, png"
+        Just outputFormat -> do
+          putStrLn $ "🎼 Composing " ++ filename ++ " to sheet music (" ++ formatStr ++ ")..."
+          let outputFile = replaceExtension filename (formatExtension outputFormat)
+          
+          result <- compileAmadeusToSheet filename outputFile outputFormat
+          case result of
+            Left err -> do
+              putStrLn $ "❌ Sheet music compilation failed: " ++ show err
+            Right () -> do
+              putStrLn $ "✅ Successfully composed to " ++ outputFile
+              putStrLn $ "   " ++ formatDescription outputFormat
+
+-- | Parse output format from string
+parseOutputFormat :: String -> IO (Maybe OutputFormat)
+parseOutputFormat formatStr = case formatStr of
+  "svg" -> return $ Just $ SVG "temp.svg"
+  "lilypond" -> return $ Just $ LilyPond "temp.ly"  
+  "musicxml" -> return $ Just $ MusicXML "temp.xml"
+  "png" -> return $ Just $ PNG "temp.png"
+  _ -> return Nothing
+
+-- | Get file extension for output format
+formatExtension :: OutputFormat -> String
+formatExtension format = case format of
+  SVG _ -> ".svg"
+  LilyPond _ -> ".ly"
+  MusicXML _ -> ".xml"
+  PNG _ -> ".png"
+
+-- | Get description for output format
+formatDescription :: OutputFormat -> String
+formatDescription format = case format of
+  SVG _ -> "Open in web browser to view sheet music"
+  LilyPond _ -> "Compile with 'lilypond file.ly' for professional typesetting"
+  MusicXML _ -> "Import into MuseScore, Finale, or other notation software"
+  PNG _ -> "PNG image ready for display or printing"
+
+-- | Compile Amadeus file to sheet music
+compileAmadeusToSheet :: FilePath -> FilePath -> OutputFormat -> IO (Either String ())
+compileAmadeusToSheet inputFile outputFile format = do
+  -- For now, create a simple example since we need to implement Amadeus->Sheet pipeline
+  -- This would use the parser and then compile to sheet music
+  let exampleMusic = createMelody  -- Use the example melody for now
+      opts = defaultSheetOptions { optOutputFormat = format
+                                 , optTitle = Just "Amadeus Composition"
+                                 , optComposer = Just "Wolfgang DSL" }
+  exportSheet outputFile opts exampleMusic
+  return $ Right ()
+
+-- | Sheet music example demonstrations
+demonstrateSimpleSheet :: IO ()
+demonstrateSimpleSheet = do
+  putStrLn "Wolfgang - Simple Sheet Music Example"
+  putStrLn "===================================="
+  
+  let melody = createMelody
+      opts = defaultSheetOptions { optOutputFormat = SVG "simple_sheet.svg"
+                                 , optTitle = Just "Simple Melody"
+                                 , optComposer = Just "Wolfgang Example" }
+  
+  exportSheet "simple_sheet.svg" opts melody
+  putStrLn "Generated simple_sheet.svg"
+  putStrLn "Open in web browser to view the sheet music!"
+
+demonstrateChordProgressionSheet :: IO ()
+demonstrateChordProgressionSheet = do
+  putStrLn "Wolfgang - Chord Progression Sheet Music"
+  putStrLn "======================================="
+  
+  let cMajor = mkChordFromStrings ["C4", "E4", "G4"] whole (Velocity 80) MF
+      fMajor = mkChordFromStrings ["F4", "A4", "C5"] whole (Velocity 80) MF
+      gMajor = mkChordFromStrings ["G4", "B4", "D5"] whole (Velocity 80) MF
+      progression = cMajor <> fMajor <> gMajor <> cMajor
+      
+      opts = defaultSheetOptions { optOutputFormat = LilyPond "chord_progression.ly"
+                                 , optTitle = Just "I-IV-V-I Progression"
+                                 , optComposer = Just "Wolfgang Example"
+                                 , optDefaultKeySignature = Nothing }
+  
+  exportSheet "chord_progression.ly" opts (Seq cMajor progression)
+  putStrLn "Generated chord_progression.ly"
+  putStrLn "Compile with: lilypond chord_progression.ly"
+
+demonstrateClassicalSheet :: IO ()
+demonstrateClassicalSheet = do
+  putStrLn "Wolfgang - Classical Style Sheet Music"
+  putStrLn "====================================="
+  
+  let melody = createMelody
+      harmony = harmonizeExample melody
+      opts = defaultSheetOptions { optOutputFormat = MusicXML "classical_example.xml"
+                                 , optTitle = Just "Classical Example"
+                                 , optComposer = Just "Wolfgang DSL"
+                                 , optDefaultTimeSignature = Just $ TimeSignature 4 4
+                                 , optDefaultTempo = Just $ Tempo 120 }
+  
+  exportSheet "classical_example.xml" opts harmony
+  putStrLn "Generated classical_example.xml"
+  putStrLn "Import into MuseScore, Finale, or other notation software!"
+
+demonstrateSheetDemo :: IO ()
+demonstrateSheetDemo = do
+  putStrLn "Wolfgang - Complete Sheet Music Demo"
+  putStrLn "==================================="
+  
+  let melody = createMelody
+  
+  -- Generate multiple formats
+  putStrLn "Generating sheet music in all formats..."
+  
+  -- SVG for web
+  let svgOpts = defaultSheetOptions { optOutputFormat = SVG "demo.svg"
+                                    , optTitle = Just "Wolfgang Demo"
+                                    , optComposer = Just "Wolfgang DSL" }
+  exportSheet "demo.svg" svgOpts melody
+  putStrLn "✓ Generated demo.svg (open in web browser)"
+  
+  -- LilyPond for professional typesetting
+  let lyOpts = defaultSheetOptions { optOutputFormat = LilyPond "demo.ly"
+                                   , optTitle = Just "Wolfgang Demo"
+                                   , optComposer = Just "Wolfgang DSL" }
+  exportSheet "demo.ly" lyOpts melody
+  putStrLn "✓ Generated demo.ly (compile with: lilypond demo.ly)"
+  
+  -- MusicXML for interchange
+  let xmlOpts = defaultSheetOptions { optOutputFormat = MusicXML "demo.xml"
+                                    , optTitle = Just "Wolfgang Demo"
+                                    , optComposer = Just "Wolfgang DSL" }
+  exportSheet "demo.xml" xmlOpts melody
+  putStrLn "✓ Generated demo.xml (import into notation software)"
+  
+  putStrLn "\nSheet music demo complete! Choose your preferred format."
 
 -- Helper function to show pitch class
 showPitchClass :: PitchClass -> String

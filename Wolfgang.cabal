@@ -41,9 +41,14 @@ library
       Wolfgang.Theory.Scales
       Wolfgang.Theory.Chords
       Wolfgang.Parser.Amadeus
+      Wolfgang.Parser.Grammar
+      Wolfgang.Sheet.Types
+      Wolfgang.Sheet.Compile
+      Wolfgang.Sheet.Output
       Wolfgang.Examples.Simple
       Wolfgang.Examples.Classical
   other-modules:
+      Wolfgang.Theory.Keys
       Paths_Wolfgang
   hs-source-dirs:
       src
@@ -54,6 +59,7 @@ library
     , base >=4.7 && <5
     , bytestring >=0.10 && <0.13
     , containers >=0.6 && <0.8
+    , directory ==1.3.*
     , filepath >=1.4 && <1.6
     , haskeline ==0.8.*
     , midi >=0.2.2 && <0.3
@@ -75,6 +81,7 @@ executable wolfgang
     , base >=4.7 && <5
     , bytestring >=0.10 && <0.13
     , containers >=0.6 && <0.8
+    , directory ==1.3.*
     , filepath >=1.4 && <1.6
     , haskeline ==0.8.*
     , midi >=0.2.2 && <0.3
@@ -128,6 +135,7 @@ benchmark wolfgang-bench
     , bytestring >=0.10 && <0.13
     , containers >=0.6 && <0.8
     , criterion >=1.5 && <2.0
+    , directory ==1.3.*
     , filepath >=1.4 && <1.6
     , haskeline ==0.8.*
     , midi >=0.2.2 && <0.3

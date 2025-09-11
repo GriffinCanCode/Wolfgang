@@ -1,0 +1,174 @@
+# Wolfgang Theory Integration Demo
+# Showcasing complete chord parsing, scale-based composition, and mode support
+
+# Set up the composition
+tempo 120
+timesig 4/4
+key C major
+
+# === COMPLETE CHORD PARSING DEMO ===
+
+# Major chords (multiple spellings)
+Cmaj quarter
+C quarter      # Just root = major chord
+CM quarter     # Alternative major spelling
+Cmajor quarter
+
+# Minor chords (multiple spellings)
+Dmin quarter
+Dm quarter
+D- quarter
+Dminor quarter
+
+# Extended chords
+Gmaj7 quarter    # Major 7th
+G7 quarter       # Dominant 7th
+Gmin7 quarter    # Minor 7th
+Gdim7 quarter    # Diminished 7th
+
+# 9th, 11th, 13th chords
+Cmaj9 quarter
+F11 quarter
+Am13 quarter
+
+# Accidentals in chord names
+F#maj quarter
+Bbmin quarter
+C#dim quarter
+Abaug quarter
+
+# Suspended and added tone chords  
+Dsus4 quarter
+Gsus2 quarter
+Cadd6 quarter
+Am6 quarter
+
+# === SCALE-BASED COMPOSITION DEMO ===
+
+# Complete scales in different modes
+scale C major      # C major scale
+scale D dorian     # D dorian mode
+scale E phrygian   # E phrygian mode
+scale F lydian     # F lydian mode
+scale G mixolydian # G mixolydian mode
+scale A minor      # A natural minor (aeolian)
+scale B locrian    # B locrian mode
+
+# More scale types
+scale C harmonic   # C harmonic minor
+scale D melodic    # D melodic minor
+scale C chromatic  # Chromatic scale
+scale C pentatonic # C pentatonic scale
+
+# With accidentals
+scale F# major
+scale Bb minor
+scale Eb lydian
+
+# === SCALE DEGREE NOTATION ===
+
+# Scale degrees in C major (1-7 with key and mode)
+1 C major quarter  # C (tonic)
+2 C major quarter  # D (supertonic)  
+3 C major quarter  # E (mediant)
+4 C major quarter  # F (subdominant)
+5 C major quarter  # G (dominant)
+6 C major quarter  # A (submediant)
+7 C major quarter  # B (leading tone)
+
+# Scale degrees in different keys and modes
+1 G major quarter  # G
+2 F# dorian quarter # G#
+3 Bb minor quarter  # Db
+
+# === ROMAN NUMERAL CHORD ANALYSIS ===
+
+# Roman numerals in C major
+I C major quarter    # C major chord
+ii C major quarter   # D minor chord
+iii C major quarter  # E minor chord
+IV C major quarter   # F major chord
+V C major quarter    # G major chord
+vi C major quarter   # A minor chord
+vii° C major quarter # B diminished chord
+
+# Roman numerals in minor keys
+i A minor quarter    # A minor chord
+ii° A minor quarter  # B diminished chord
+III A minor quarter  # C major chord
+iv A minor quarter   # D minor chord
+v A minor quarter    # E minor chord
+VI A minor quarter   # F major chord
+VII A minor quarter  # G major chord
+
+# Roman numerals in different keys
+I G major quarter
+vi Bb major quarter
+V F# minor quarter
+
+# === CHORD PROGRESSIONS ===
+
+# Common progressions
+progression C major I-vi-IV-V    # C-Am-F-G (very common pop progression)
+progression G major ii-V-I       # Am-D-G (jazz progression)
+progression F major I-V-vi-IV    # F-C-Dm-Bb (another pop progression)
+progression D minor i-VII-VI-VII # Dm-C-Bb-C (minor progression)
+
+# More complex progressions
+progression A major I-vi-ii-V-I
+progression E minor i-iv-VII-III-VI
+progression Bb major I-iii-vi-IV-I-V-I
+
+# Progressions with different modes
+progression D dorian i-ii-IV-v
+progression A mixolydian I-VII-IV-I
+
+# === COMBINING FEATURES ===
+
+# Mix Roman numerals with regular chords
+I C major quarter
+F#dim7 quarter
+vi C major quarter
+Bb13 quarter
+
+# Scale degrees with chord progressions
+1 C major quarter
+progression C major I-V
+3 C major quarter
+
+# Complex harmonic sequence
+scale F lydian
+progression F lydian I-II-vii°-I
+F#dim quarter
+Fmaj9 quarter
+
+# === ADVANCED EXAMPLE: MODAL JAZZ PROGRESSION ===
+
+# Set up for a modal jazz piece
+tempo 140
+key D dorian
+
+# Dorian progression with extended chords
+progression D dorian i-iv-VII-IV
+Dm9 quarter
+Gm11 quarter  
+Cmaj7#11 quarter
+Gm9 quarter
+
+# Add some scale degrees as melody over the harmony
+1 D dorian quarter    # D
+3 D dorian quarter    # F
+4 D dorian quarter    # G  
+6 D dorian quarter    # B
+7 D dorian quarter    # C
+
+# Final chord with accidentals
+F#dim7 quarter
+
+# This example demonstrates all the new theory integration features:
+# - Complete chord parsing with accidentals, extensions, and alternate spellings
+# - Full mode support beyond just major/minor
+# - Scale degree notation (1-7) in any key/mode
+# - Roman numeral analysis for chord progressions
+# - Automatic chord progression generation
+# - Integration of all features together in musical contexts

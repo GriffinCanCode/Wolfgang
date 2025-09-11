@@ -1,0 +1,218 @@
+# Full Song Demo - "Digital Dreams"
+# A comprehensive example demonstrating Wolfgang DSL capabilities
+# Includes multiple sections, instruments, chord progressions, and transformations
+
+# === SONG STRUCTURE ===
+# - Intro (8 bars)
+# - Verse (16 bars) 
+# - Chorus (16 bars)
+# - Verse 2 (16 bars)
+# - Chorus (16 bars) 
+# - Bridge (8 bars)
+# - Final Chorus (16 bars)
+# - Outro (8 bars)
+
+# Song settings
+tempo 120
+timesig 4/4
+key C major
+
+# === CHORD PROGRESSIONS ===
+# Main progression: C - Am - F - G
+verse_chords = seq [
+    Cmaj whole,
+    Amin whole,
+    Fmaj whole,
+    Gmaj whole
+]
+
+# Chorus progression: F - C - G - Am
+chorus_chords = seq [
+    Fmaj whole,
+    Cmaj whole, 
+    Gmaj whole,
+    Amin whole
+]
+
+# Bridge progression: Am - F - C - G
+bridge_chords = seq [
+    Amin whole,
+    Fmaj whole,
+    Cmaj whole,
+    Gmaj whole
+]
+
+# === MELODIC THEMES ===
+# Main verse melody
+verse_melody = seq [
+    C4 quarter,
+    E4 quarter,
+    G4 half,
+    A4 quarter,
+    G4 quarter,
+    E4 half,
+    rest quarter,
+    C4 quarter,
+    D4 quarter,
+    E4 quarter,
+    F4 quarter,
+    G4 quarter,
+    A4 half,
+    G4 whole
+]
+
+# Chorus melody - higher and more energetic
+chorus_melody = seq [
+    C5 quarter,
+    B4 quarter,
+    A4 quarter,
+    G4 quarter,
+    F4 quarter,
+    G4 quarter,
+    A4 half,
+    C5 quarter,
+    B4 quarter,
+    A4 quarter,
+    F4 quarter,
+    G4 quarter,
+    C4 quarter,
+    rest quarter,
+    G4 quarter
+]
+
+# Bridge melody - contemplative
+bridge_melody = seq [
+    A4 half,
+    F4 quarter,
+    C4 quarter,
+    E4 quarter,
+    G4 quarter,
+    F4 half,
+    rest quarter,
+    A4 quarter,
+    G4 quarter,
+    E4 quarter
+]
+
+# Bass line patterns
+verse_bass = seq [
+    C3 quarter,
+    rest eighth,
+    C3 eighth,
+    C3 quarter,
+    A2 quarter,
+    rest eighth,
+    A2 eighth,
+    A2 quarter,
+    F2 quarter,
+    rest eighth,
+    F2 eighth,
+    F2 quarter,
+    G2 quarter,
+    rest eighth,
+    G2 eighth,
+    G2 quarter
+]
+
+chorus_bass = seq [
+    F2 quarter,
+    rest eighth,
+    F2 eighth,
+    C3 quarter,
+    rest eighth,
+    C3 eighth,
+    G2 quarter,
+    rest eighth,
+    G2 eighth,
+    A2 quarter,
+    rest eighth,
+    A2 eighth
+]
+
+# === DRUM PATTERNS ===
+# Simple kick and snare pattern (using percussion mapping)
+kick_pattern = seq [
+    C2 quarter,     # Kick on 1
+    rest quarter,   
+    C2 quarter,     # Kick on 3
+    rest quarter,
+    C2 quarter,     # Kick on 1 (next measure)
+    rest quarter,
+    C2 quarter,     # Kick on 3
+    rest quarter
+]
+
+snare_pattern = seq [
+    rest quarter,
+    D2 quarter,     # Snare on 2
+    rest quarter,
+    D2 quarter,     # Snare on 4
+    rest quarter,
+    D2 quarter,     # Snare on 2 (next measure)
+    rest quarter,
+    D2 quarter      # Snare on 4
+]
+
+# === SONG SECTIONS ===
+# Intro - atmospheric with arpeggios
+intro = seq [
+    par [
+        seq [C4 eighth, E4 eighth, G4 eighth, C5 eighth, G4 eighth, E4 eighth, C4 eighth, rest eighth],
+        chord [C3,E3,G3] whole
+    ],
+    par [
+        seq [A3 eighth, C4 eighth, E4 eighth, A4 eighth, E4 eighth, C4 eighth, A3 eighth, rest eighth], 
+        chord [A2,C3,E3] whole
+    ]
+]
+
+# Full verse section
+full_verse = par [
+    verse_melody,
+    verse_chords, 
+    verse_bass
+]
+
+# Full chorus section  
+full_chorus = par [
+    chorus_melody,
+    chorus_chords,
+    chorus_bass,
+    par [kick_pattern, snare_pattern]
+]
+
+# Bridge section
+full_bridge = par [
+    bridge_melody,
+    bridge_chords,
+    transpose -12 bridge_melody  # Harmony line
+]
+
+# Outro - fade out with repeated motif
+outro_motif = seq [C4 quarter, E4 quarter, G4 half]
+outro = seq [
+    outro_motif,
+    transpose 12 outro_motif,
+    transpose -12 outro_motif,
+    chord [C3,E3,G3,C4] whole
+]
+
+# === COMPLETE SONG ARRANGEMENT ===
+full_song = seq [
+    intro,
+    full_verse,
+    full_chorus, 
+    # Repeat verse with variation
+    transpose 2 full_verse,   # Transpose up a whole step
+    full_chorus,
+    full_bridge,
+    # Final chorus with extra energy
+    par [
+        full_chorus,
+        transpose 12 chorus_melody  # Add octave doubling
+    ],
+    outro
+]
+
+# Export the complete song
+full_song

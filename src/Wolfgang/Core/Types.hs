@@ -45,6 +45,14 @@ module Wolfgang.Core.Types
   , Tempo(..)
   , Program(..)
   , Mode(..)
+    -- * Articulations
+  , Articulation(..)
+    -- * Parsing Context
+  , CompositionContext(..)
+  , defaultContext
+    -- * Statements and Directives  
+  , Statement(..)
+  , Directive(..)
   ) where
 
 import GHC.Generics (Generic)
@@ -163,6 +171,49 @@ data KeySignature = KeySignature
 -- | Musical mode for scales and key signatures
 data Mode = Major | Minor | Dorian | Phrygian | Lydian | Mixolydian | Locrian
   deriving (Eq, Show, Enum, Generic)
+
+-- | Articulation markings
+data Articulation
+  = Staccato
+  | Tenuto  
+  | Accent
+  | Marcato
+  | Legato
+  | Tie
+  | Slur
+  deriving (Eq, Show, Enum, Generic)
+
+-- | Composition context for parsing
+data CompositionContext = CompositionContext
+  { contextTempo        :: Maybe Tempo
+  , contextTimeSignature :: Maybe TimeSignature
+  , contextKeySignature :: Maybe KeySignature
+  , contextTrackName    :: Maybe String
+  , contextPickup       :: Maybe Duration
+  , contextAssignments  :: [(String, Music)]  -- Variable assignments
+  } deriving (Eq, Show, Generic)
+
+-- | Default empty context
+defaultContext :: CompositionContext
+defaultContext = CompositionContext Nothing Nothing Nothing Nothing Nothing []
+
+-- | Statement types for complete grammar support
+data Statement
+  = MusicStatement Music
+  | Assignment String Music
+  | DirectiveStatement Directive
+  | CommentStatement String
+  deriving (Eq, Show, Generic)
+
+-- | Directive types
+data Directive
+  = TempoDirective Tempo
+  | TimeSignatureDirective TimeSignature 
+  | KeySignatureDirective KeySignature
+  | PartDirective String Music
+  | TrackNameDirective String
+  | PickupDirective Duration
+  deriving (Eq, Show, Generic)
 
 -- | MIDI channel (0-15)
 newtype Channel = Channel Int

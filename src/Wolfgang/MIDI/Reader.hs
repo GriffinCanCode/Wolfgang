@@ -162,11 +162,12 @@ parseMidiMessage bs
   | otherwise =
     let statusByte = BS.head bs
         rest = BS.tail bs
-    in case statusByte .&. 0xF0 of
-      0x90 -> parseNoteOn statusByte rest
-      0x80 -> parseNoteOff statusByte rest  
-      0xFF -> parseMetaEvent rest
-      _    -> Left $ "Unsupported MIDI message: " ++ show statusByte
+    in if statusByte == 0xFF
+         then parseMetaEvent rest
+         else case statusByte .&. 0xF0 of
+           0x90 -> parseNoteOn statusByte rest
+           0x80 -> parseNoteOff statusByte rest  
+           _    -> Left $ "Unsupported MIDI message: " ++ show statusByte
 
 -- | Parse Note On message
 parseNoteOn :: Word8 -> ByteString -> Either String (MidiMessage, ByteString)
@@ -198,10 +199,20 @@ parseMetaEvent bs
     let metaType = BS.head bs
         rest = BS.tail bs
     in case metaType of
-      0x2F -> Right (MetaEvent EndOfTrack, rest)  -- End of Track
+      0x2F -> parseEndOfTrack rest  -- End of Track
       0x51 -> parseSetTempo rest  -- Set Tempo
+      0x58 -> parseTimeSignatureEvent rest  -- Time Signature
       0x03 -> parseTrackName rest  -- Track Name
+      0x59 -> parseKeySignatureEvent rest  -- Key Signature
       _    -> Left $ "Unsupported meta event: " ++ show metaType
+
+-- | Parse End Of Track meta event (expects zero-length payload)
+parseEndOfTrack :: ByteString -> Either String (MidiMessage, ByteString)
+parseEndOfTrack bs = do
+  (len, rest1) <- parseVariableLength bs
+  if len /= 0
+    then Left "Invalid EndOfTrack length"
+    else Right (MetaEvent EndOfTrack, rest1)
 
 -- | Parse Set Tempo meta event
 parseSetTempo :: ByteString -> Either String (MidiMessage, ByteString)
@@ -224,6 +235,35 @@ parseTrackName bs = do
       name = map (toEnum . fromIntegral) (BS.unpack nameBytes)
       remaining = BS.drop length rest
   Right (MetaEvent (TrackName name), remaining)
+
+-- | Parse Time Signature meta event (expects 4 data bytes)
+parseTimeSignatureEvent :: ByteString -> Either String (MidiMessage, ByteString)
+parseTimeSignatureEvent bs = do
+  (len, rest1) <- parseVariableLength bs
+  if len /= 4
+    then Left "Invalid time signature length"
+    else
+      let n = BS.head rest1
+          d = BS.head (BS.tail rest1)
+          c = BS.head (BS.drop 2 rest1)
+          b = BS.head (BS.drop 3 rest1)
+          remaining = BS.drop 4 rest1
+      in Right (MetaEvent (TimeSignature n d c b), remaining)
+
+-- | Parse Key Signature meta event (expects 2 data bytes)
+parseKeySignatureEvent :: ByteString -> Either String (MidiMessage, ByteString)
+parseKeySignatureEvent bs = do
+  (len, rest1) <- parseVariableLength bs
+  if len /= 2
+    then Left "Invalid key signature length"
+    else
+      let sfByte = BS.head rest1
+          miByte = BS.head (BS.tail rest1)
+          sfi = fromIntegral sfByte :: Int
+          sf = if sfi >= 128 then sfi - 256 else sfi  -- convert to signed
+          mi = fromIntegral miByte :: Int
+          remaining = BS.drop 2 rest1
+      in Right (MetaEvent (KeySignature sf mi), remaining)
 
 -- | Analyze a MIDI track
 analyzeTrack :: MidiTrack -> TrackAnalysis
@@ -263,7 +303,7 @@ extractNotesFromGroup :: [(MidiEvent, MidiMessage)] -> [EventAnalysis]
 extractNotesFromGroup events =
   let noteOns = [(time, ch, note, vel) | (MidiEvent time (NoteOn ch note vel), _) <- events]
       noteOffs = [(time, ch, note, vel) | (MidiEvent time (NoteOff ch note vel), _) <- events]
-  in matchNoteOnOffs noteOns noteOffs []
+  in reverse (matchNoteOnOffs noteOns noteOffs [])
 
 -- | Match note on/off events to create complete notes
 matchNoteOnOffs :: [(MidiTime, MidiChannel, MidiNote, MidiVelocity)] 

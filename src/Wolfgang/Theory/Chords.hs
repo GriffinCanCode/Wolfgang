@@ -52,7 +52,8 @@ data ChordType = ChordType
   { chordTypeRoot     :: PitchClass
   , chordTypeQuality  :: ChordQuality
   , chordTypeInversion :: Inversion
-  , chordTypeExtensions :: [Int]  -- Additional intervals (7, 9, 11, 13)
+  , chordTypeExtensions :: [Int]  -- Additional intervals (7, 9, 11, 13), negative = omit
+  , chordTypeBass     :: Maybe PitchClass  -- Bass note for slash chords
   } deriving (Eq, Show)
 
 -- | Chord quality
@@ -74,12 +75,19 @@ data Inversion
 
 -- | Build a chord from a chord type
 buildChord :: ChordType -> Octave -> Duration -> Velocity -> Dynamic -> Chord
-buildChord (ChordType root quality inversion extensions) octave dur vel dyn =
+buildChord (ChordType root quality inversion extensions bassNote) octave dur vel dyn =
   let intervals = getChordIntervals quality extensions
       pitches = map (\i -> Pitch (pitchClassAdd root i) octave) intervals
       notes = map (\p -> Note p dur vel dyn) pitches
-      invertedNotes = applyInversion inversion notes
+      -- Add bass note if specified (for slash chords)
+      bassNotes = case bassNote of
+        Just bass -> [Note (Pitch bass (Octave (getOctave octave - 1))) dur vel dyn]
+        Nothing -> []
+      allNotes = bassNotes ++ notes
+      invertedNotes = applyInversion inversion allNotes
   in Chord invertedNotes dur
+  where
+    getOctave (Octave n) = n
 
 -- | Get chord intervals for different qualities
 getChordIntervals :: ChordQuality -> [Int] -> [Int]
@@ -90,7 +98,13 @@ getChordIntervals quality extensions =
         DiminishedChord -> [0, 3, 6]   -- Root, minor third, diminished fifth
         AugmentedChord -> [0, 4, 8]    -- Root, major third, augmented fifth
         DominantChord -> [0, 4, 7, 10] -- Root, major third, fifth, minor seventh
-  in baseIntervals ++ extensions
+      -- Handle omitted notes (negative intervals) and extensions
+      (toAdd, toRemove) = partition (>= 0) extensions
+      finalIntervals = baseIntervals ++ toAdd
+      -- Remove omitted intervals (absolute value of negative numbers)
+  in filter (\i -> i `notElem` map abs toRemove) finalIntervals
+  where
+    partition pred xs = (filter pred xs, filter (not . pred) xs)
 
 -- | Apply chord inversion
 applyInversion :: Inversion -> [Note] -> [Note]
@@ -107,18 +121,18 @@ transposeNote semitones note = note { notePitch = transpose semitones (notePitch
 -- | Build simple triad
 buildTriad :: PitchClass -> ChordQuality -> Octave -> Duration -> Velocity -> Dynamic -> Chord
 buildTriad root quality octave dur vel dyn =
-  buildChord (ChordType root quality RootPosition []) octave dur vel dyn
+  buildChord (ChordType root quality RootPosition [] Nothing) octave dur vel dyn
 
 -- | Build seventh chord
 buildSeventh :: PitchClass -> ChordQuality -> Octave -> Duration -> Velocity -> Dynamic -> Chord
 buildSeventh root quality octave dur vel dyn =
   let seventhInterval = if quality == DominantChord then 10 else 11  -- Minor 7th vs Major 7th
-  in buildChord (ChordType root quality RootPosition [seventhInterval]) octave dur vel dyn
+  in buildChord (ChordType root quality RootPosition [seventhInterval] Nothing) octave dur vel dyn
 
 -- | Build extended chord (9th, 11th, 13th)
 buildExtended :: PitchClass -> ChordQuality -> [Int] -> Octave -> Duration -> Velocity -> Dynamic -> Chord
 buildExtended root quality extensions octave dur vel dyn =
-  buildChord (ChordType root quality RootPosition extensions) octave dur vel dyn
+  buildChord (ChordType root quality RootPosition extensions Nothing) octave dur vel dyn
 
 -- | Common chord constructors
 major, minor, diminished, augmented :: PitchClass -> Octave -> Duration -> Velocity -> Dynamic -> Chord
@@ -129,16 +143,16 @@ augmented root = buildTriad root AugmentedChord
 
 -- | Seventh chord constructors
 major7, minor7, dominant7, diminished7 :: PitchClass -> Octave -> Duration -> Velocity -> Dynamic -> Chord
-major7 root oct dur vel dyn = buildChord (ChordType root MajorChord RootPosition [11]) oct dur vel dyn
-minor7 root oct dur vel dyn = buildChord (ChordType root MinorChord RootPosition [10]) oct dur vel dyn
+major7 root oct dur vel dyn = buildChord (ChordType root MajorChord RootPosition [11] Nothing) oct dur vel dyn
+minor7 root oct dur vel dyn = buildChord (ChordType root MinorChord RootPosition [10] Nothing) oct dur vel dyn
 dominant7 root = buildTriad root DominantChord  -- Already includes minor 7th
-diminished7 root oct dur vel dyn = buildChord (ChordType root DiminishedChord RootPosition [9]) oct dur vel dyn
+diminished7 root oct dur vel dyn = buildChord (ChordType root DiminishedChord RootPosition [9] Nothing) oct dur vel dyn
 
 -- | Ninth chord constructors  
 major9, minor9, dominant9 :: PitchClass -> Octave -> Duration -> Velocity -> Dynamic -> Chord
-major9 root oct dur vel dyn = buildChord (ChordType root MajorChord RootPosition [11, 14]) oct dur vel dyn
-minor9 root oct dur vel dyn = buildChord (ChordType root MinorChord RootPosition [10, 14]) oct dur vel dyn  
-dominant9 root oct dur vel dyn = buildChord (ChordType root DominantChord RootPosition [14]) oct dur vel dyn
+major9 root oct dur vel dyn = buildChord (ChordType root MajorChord RootPosition [11, 14] Nothing) oct dur vel dyn
+minor9 root oct dur vel dyn = buildChord (ChordType root MinorChord RootPosition [10, 14] Nothing) oct dur vel dyn  
+dominant9 root oct dur vel dyn = buildChord (ChordType root DominantChord RootPosition [14] Nothing) oct dur vel dyn
 
 -- | Invert a chord
 invertChord :: Inversion -> Chord -> Chord
@@ -163,7 +177,7 @@ analyzeChord (Chord notes _) =
       let rootPc = getPitchClass (notePitch rootNote)
           intervals = map (intervalFromRoot rootPc) notes
           quality = identifyQuality intervals
-      in Just $ ChordType rootPc quality RootPosition []
+      in Just $ ChordType rootPc quality RootPosition [] Nothing
   where
     getPitchClass (Pitch pc _) = pc
     intervalFromRoot root note = 
@@ -179,7 +193,7 @@ analyzeChord (Chord notes _) =
 
 -- | Get chord tones as pitch classes
 chordTones :: ChordType -> [PitchClass]
-chordTones (ChordType root quality _ extensions) =
+chordTones (ChordType root quality _ extensions _) =
   let intervals = getChordIntervals quality extensions
   in map (pitchClassAdd root) intervals
 
@@ -194,7 +208,7 @@ chordQuality = chordTypeQuality
 -- | Roman numeral analysis for chord progressions
 romanNumeral :: Scale -> Int -> Maybe ChordType
 romanNumeral scale degree = case scaleDegree scale degree of
-  Just root -> Just $ ChordType root (inferQuality scale degree) RootPosition []
+  Just root -> Just $ ChordType root (inferQuality scale degree) RootPosition [] Nothing
   Nothing -> Nothing
   where
     inferQuality (Scale _ Scales.Major _) deg
