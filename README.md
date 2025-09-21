@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="assets/wolfgang-logo.png" alt="Wolfgang Logo" width="200"/>
+</div>
+
 ### Wolfgang (Amadeus Language)
 
 Compose complete musical pieces in readable text, then export to MIDI or sheet music.
